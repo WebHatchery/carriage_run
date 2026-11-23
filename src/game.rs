@@ -51,6 +51,26 @@ pub struct Game {
 }
 
 impl Game {
+    pub fn analytics_run_state(&self) -> macroquad_toolkit::analytics::RunState {
+        use crate::state::Screen;
+        use macroquad_toolkit::analytics::RunState;
+        match self.session.screen {
+            Screen::Playing => RunState::Playing { mode: "mission" },
+            Screen::Paused => RunState::Paused,
+            Screen::Settings if self.session.mission.is_some() => RunState::Paused,
+            Screen::Results | Screen::DemoEnd => {
+                self.session
+                    .result
+                    .as_ref()
+                    .map_or(RunState::Outside, |report| RunState::Finished {
+                        outcome: if report.success { "won" } else { "lost" },
+                        wave: None,
+                    })
+            }
+            _ => RunState::Outside,
+        }
+    }
+
     pub async fn new() -> Self {
         let (data, startup_error) = match GameData::load() {
             Ok(data) => (data, None),

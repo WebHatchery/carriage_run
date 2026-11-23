@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "endpoint": "https://webhatchery.au/game_analytics/api/v1/events",
+  "game": "carriage_run",
+  "write_key": "hs-5a7cd2c1cb1a06b5c99cb2f35bb8e923c08aa62e860b4ac2"
+}

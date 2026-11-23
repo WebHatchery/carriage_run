@@ -3,9 +3,14 @@
 **Draft — not approved for publication**  
 Last updated: 2026-08-27
 
-Carriage Run's Windows PC demo does not collect, transmit, sell, or share
-personal information. It does not include analytics, advertising, player
-accounts, online multiplayer, cloud saves, or automatic crash reporting.
+Carriage Run asks whether you want to share anonymous gameplay analytics.
+If you agree, Hatchery Signals receives a random installation ID, session
+ID, build information, active playtime, and mission outcomes. Start the
+demo with `--analytics-settings` to change your choice or `--no-analytics`
+to skip analytics for one launch.
+
+The demo has local progress and preferences. Analytics contains no names,
+email addresses, save files, or crash logs.
 
 ## Information stored locally
 
@@ -16,7 +21,7 @@ remain on your device and are not automatically sent to us or anyone else.
 
 On Windows, the files are stored under:
 
-`%LOCALAPPDATA%\carriage_run\`
+`%LOCALAPPDATA%\carriage_run`
 
 You can delete an individual save from the game's save controls. To remove all
 progress, settings, backups, quarantined saves, and crash logs, close the game

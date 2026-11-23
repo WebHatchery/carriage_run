@@ -83,6 +83,14 @@ async fn main() {
     // Route both the window close button and in-game EXIT GAME controls through
     // the same final-save path.
     prevent_quit();
+    let mut analytics = macroquad_toolkit::analytics::GameAnalytics::start(
+        include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/analytics.json")),
+        env!("CARGO_PKG_VERSION"),
+        true,
+        option_env!("WEBHATCHERY_ANALYTICS_SOURCE"),
+    )
+    .await;
+
     loop {
         if is_quit_requested() {
             game.request_exit();
@@ -90,6 +98,12 @@ async fn main() {
         let dt = get_frame_time().min(0.1);
         game.update(dt);
         game.draw();
+        let run = game.analytics_run_state();
+        analytics.observe_run(run);
+        analytics.update(matches!(
+            run,
+            macroquad_toolkit::analytics::RunState::Playing { .. }
+        ));
         if game.exit_requested() {
             if let Err(error) = game.shutdown() {
                 eprintln!("Carriage Run final save failed during shutdown: {error}");

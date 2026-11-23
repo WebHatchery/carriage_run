@@ -197,10 +197,9 @@ complete demo path passes on the controller hardware named on the store page.
 
 ### Does the demo send analytics or crash reports?
 
-The current build has no telemetry, network client, or automatic crash upload.
-Saves, backups, settings, and crash logs stay on the PC. A player may choose to
-send a log when asking for support. Re-audit this answer if any online service
-or SDK is added.
+You can choose to share anonymous playtime and mission outcomes. To change
+your choice, start the demo with `--analytics-settings`. Saves, backups,
+settings, and crash logs stay on the PC.
 
 ### Where can I report a problem?
 
