@@ -471,25 +471,61 @@ fn draw_route_choices(
     mouse: Vec2,
     actions: &mut Vec<UiAction>,
 ) {
+    let selected_id = ctx.session.campaign.selected_route_choice_id(mission);
+    let selected_index = mission
+        .route_choices
+        .iter()
+        .position(|choice| Some(choice.id.as_str()) == selected_id)
+        .unwrap_or(0);
+    let label = if mission.route_choices.len() > 2 {
+        format!(
+            "Route {} / {}",
+            selected_index + 1,
+            mission.route_choices.len()
+        )
+    } else {
+        "Route Choice".to_owned()
+    };
     draw_compact_section_label(
-        "Route Choice",
+        &label,
         Rect::new(rect.x + 4.0, rect.y - 10.0, rect.w - 8.0, 24.0),
     );
-    let selected_id = ctx.session.campaign.selected_route_choice_id(mission);
-    let visible_choices = mission.route_choices.iter().take(2).count().max(1);
-    let gap = 8.0;
-    let button_width =
-        (rect.w - gap * (visible_choices.saturating_sub(1) as f32)) / visible_choices as f32;
-    for (index, choice) in mission.route_choices.iter().take(2).enumerate() {
-        let button = Rect::new(
-            rect.x + index as f32 * (button_width + gap),
-            rect.y + 24.0,
-            button_width,
-            42.0,
-        );
-        let selected = selected_id == Some(choice.id.as_str());
-        if draw_route_choice_button(button, choice, selected, mouse) {
-            actions.push(UiAction::SelectRouteChoice(choice.id.clone()));
+    if mission.route_choices.len() > 2 {
+        let previous = Rect::new(rect.x, rect.y + 24.0, 60.0, 60.0);
+        let next = Rect::new(rect.right() - 60.0, previous.y, 60.0, 60.0);
+        let current = Rect::new(previous.right() + 6.0, previous.y, rect.w - 132.0, 60.0);
+        if draw_route_navigation(previous, "Prev", selected_index > 0, mouse) {
+            actions.push(UiAction::SelectRouteChoice(
+                mission.route_choices[selected_index - 1].id.clone(),
+            ));
+        }
+        draw_route_choice_button(current, &mission.route_choices[selected_index], true, mouse);
+        if draw_route_navigation(
+            next,
+            "Next",
+            selected_index + 1 < mission.route_choices.len(),
+            mouse,
+        ) {
+            actions.push(UiAction::SelectRouteChoice(
+                mission.route_choices[selected_index + 1].id.clone(),
+            ));
+        }
+    } else {
+        let visible_choices = mission.route_choices.len().max(1);
+        let gap = 8.0;
+        let button_width =
+            (rect.w - gap * (visible_choices.saturating_sub(1) as f32)) / visible_choices as f32;
+        for (index, choice) in mission.route_choices.iter().enumerate() {
+            let button = Rect::new(
+                rect.x + index as f32 * (button_width + gap),
+                rect.y + 24.0,
+                button_width,
+                42.0,
+            );
+            let selected = selected_id == Some(choice.id.as_str());
+            if draw_route_choice_button(button, choice, selected, mouse) {
+                actions.push(UiAction::SelectRouteChoice(choice.id.clone()));
+            }
         }
     }
 
@@ -500,9 +536,18 @@ fn draw_route_choices(
     draw_text_block(
         description,
         rect.x + 8.0,
-        rect.y + 84.0,
+        rect.y
+            + if mission.route_choices.len() > 2 {
+                92.0
+            } else {
+                84.0
+            },
         rect.w - 16.0,
-        34.0,
+        if mission.route_choices.len() > 2 {
+            26.0
+        } else {
+            34.0
+        },
         15.0,
         2.0,
         MUTED,
@@ -512,6 +557,21 @@ fn draw_route_choices(
         mission,
         Rect::new(rect.x + 4.0, rect.y + 132.0, rect.w - 8.0, 42.0),
     );
+}
+
+fn draw_route_navigation(rect: Rect, label: &str, enabled: bool, mouse: Vec2) -> bool {
+    let hovered = enabled && rect.contains_point(mouse);
+    draw_panel_with_fill(rect, Color::new(0.050, 0.052, 0.046, 0.92), hovered);
+    draw_text_centered_in_box(
+        label,
+        rect.x,
+        rect.y,
+        rect.w,
+        rect.h,
+        14.0,
+        if enabled { INK } else { MUTED },
+    );
+    hovered && is_mouse_button_released(MouseButton::Left)
 }
 
 fn draw_compact_section_label(label: &str, rect: Rect) {

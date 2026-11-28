@@ -20,6 +20,32 @@ impl Game {
             self.settings.language = language.id().to_owned();
         }
         match scene {
+            "map_three_routes"
+            | "map_three_routes_last"
+            | "map_three_routes_small"
+            | "map_three_routes_last_small" => {
+                if let Some(mut mission) = self.data.missions.get("muddy_road").cloned() {
+                    mission
+                        .route_choices
+                        .retain(|route| route.id != "capture_marsh_crossing");
+                    if let Some(mut route) = mission.route_choices.last().cloned() {
+                        route.id = "capture_marsh_crossing".to_owned();
+                        route.name = "Marsh Crossing".to_owned();
+                        route.description = "A third route through the marsh.".to_owned();
+                        mission.route_choices.push(route);
+                        if scene == "map_three_routes_last"
+                            || scene == "map_three_routes_last_small"
+                        {
+                            self.session
+                                .campaign
+                                .select_route_choice(&mission, "capture_marsh_crossing");
+                        }
+                    }
+                    self.data.missions.insert(mission.id.clone(), mission);
+                }
+                self.session.select_mission("muddy_road");
+                self.session.open_map();
+            }
             "map" => {
                 // Seed a few cleared routes so the header progress reads
                 // non-zero and more of the map is unlocked.
