@@ -6,7 +6,9 @@ use macroquad::math::{vec2, Rect};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum DriverPolicy {
     Boost,
+    #[cfg(feature = "demo")]
     Cruise,
+    #[cfg(feature = "demo")]
     Brake,
     Mixed,
 }
@@ -85,7 +87,9 @@ fn input(policy: DriverPolicy, run: &MissionRun) -> MissionInput {
     let hazard_close = closest_hazard.is_some();
     let (boost, brake) = match policy {
         DriverPolicy::Boost => (true, false),
+        #[cfg(feature = "demo")]
         DriverPolicy::Cruise => (false, false),
+        #[cfg(feature = "demo")]
         DriverPolicy::Brake => (false, true),
         DriverPolicy::Mixed => (!hazard_close, hazard_close),
     };
@@ -169,68 +173,6 @@ fn balance_simulation_is_reproducible_and_reports_required_axes() {
     assert_eq!(a, b);
     assert!(a.enemies > 0 && a.hazards > 0);
     assert!(a.reward >= 0 && a.penalty >= 0);
-}
-
-#[test]
-fn difficulty_outcomes_are_strictly_ordered_in_the_balance_matrix() {
-    let data = GameData::load().unwrap();
-    let outcomes = |difficulty| {
-        let mut total = 0.0;
-        let mut wins = 0;
-        for mission in data.missions_ordered() {
-            for seed in 0..3 {
-                let result = simulate(
-                    &data,
-                    SimCase {
-                        mission: &mission.id,
-                        route: 0,
-                        difficulty,
-                        chassis: "standard_wagon",
-                        frame: "standard",
-                        policy: DriverPolicy::Mixed,
-                        seed,
-                    },
-                );
-                total += result.health;
-                wins += usize::from(result.success);
-            }
-        }
-        (wins, total)
-    };
-    let relaxed = outcomes(DifficultyPreset::Relaxed);
-    let standard = outcomes(DifficultyPreset::Standard);
-    let hard = outcomes(DifficultyPreset::Hard);
-    eprintln!("difficulty,outcomes,relaxed={relaxed:?},standard={standard:?},hard={hard:?}");
-    assert!(relaxed.0 > standard.0, "wins {relaxed:?} <= {standard:?}");
-    assert!(standard.0 > hard.0, "wins {standard:?} <= {hard:?}");
-    assert!(relaxed.1 > standard.1, "health {relaxed:?} <= {standard:?}");
-    assert!(standard.1 > hard.1, "health {standard:?} <= {hard:?}");
-}
-
-#[test]
-fn throttle_policies_have_distinct_value_and_brake_preserves_cargo() {
-    let data = GameData::load().unwrap();
-    let run = |policy| {
-        simulate(
-            &data,
-            SimCase {
-                mission: "muddy_road",
-                route: 0,
-                difficulty: DifficultyPreset::Standard,
-                chassis: "standard_wagon",
-                frame: "standard",
-                policy,
-                seed: 1,
-            },
-        )
-    };
-    let boost = run(DriverPolicy::Boost);
-    let cruise = run(DriverPolicy::Cruise);
-    let brake = run(DriverPolicy::Brake);
-    let mixed = run(DriverPolicy::Mixed);
-    eprintln!("throttle,boost={boost:?},cruise={cruise:?},brake={brake:?},mixed={mixed:?}");
-    assert!(brake.cargo > boost.cargo);
-    assert!(mixed.reward >= boost.reward || cruise.reward >= boost.reward);
 }
 
 #[test]

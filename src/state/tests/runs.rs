@@ -1,8 +1,10 @@
 //! Live mission behaviour: pacing, special meters, frames, and assists.
 
 use super::*;
+#[cfg(not(feature = "demo"))]
 use macroquad::math::{vec2, Rect};
 
+#[cfg(not(feature = "demo"))]
 fn idle_input() -> MissionInput {
     MissionInput {
         mouse: vec2(0.0, 0.0),
@@ -60,6 +62,7 @@ fn maximum_flat_armor_keeps_carriage_damage_bounded_and_non_negative() {
     assert!(run.carriage.health <= before);
 }
 
+#[cfg(not(feature = "demo"))]
 #[test]
 fn siege_run_sim_stays_bounded_and_terminates() {
     let data = GameData::load().unwrap();
@@ -139,6 +142,7 @@ fn carriage_frames_trade_stats_and_exclude_each_other() {
     );
 }
 
+#[cfg(not(feature = "demo"))]
 #[test]
 fn princess_comfort_rewards_smooth_driving_over_swerving() {
     let data = GameData::load().unwrap();
@@ -182,6 +186,7 @@ fn princess_comfort_rewards_smooth_driving_over_swerving() {
     );
 }
 
+#[cfg(not(feature = "demo"))]
 #[test]
 fn siege_run_fields_larger_waves_than_a_normal_route() {
     let data = GameData::load().unwrap();
@@ -205,6 +210,7 @@ fn siege_run_fields_larger_waves_than_a_normal_route() {
     );
 }
 
+#[cfg(not(feature = "demo"))]
 #[test]
 fn monster_egg_hatches_into_a_brood_instead_of_instant_fail() {
     let data = GameData::load().unwrap();

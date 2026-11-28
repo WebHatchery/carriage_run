@@ -189,28 +189,3 @@ fn payout_projection_covers_every_leg_stake_modifier_and_starting_relic() {
             * Journey::EXPEDITION_LENGTH as usize
     );
 }
-
-#[test]
-fn campaign_first_clear_income_supports_rank_purchase_milestones() {
-    let data = GameData::load().unwrap();
-    let ordered = data.missions_ordered();
-    for stars in 1_i64..=3 {
-        let rewards: Vec<i64> = ordered
-            .iter()
-            .map(|mission| mission.base_reward + stars * 32 + 21)
-            .collect();
-        let rank_two = rewards[0];
-        let rank_three: i64 = rewards[..4].iter().sum();
-        let rank_four: i64 = rewards[..8].iter().sum();
-        assert!(rank_two >= 70, "rank 2 supports one armor purchase");
-        assert!(
-            rank_three >= 160 + 120,
-            "rank 3 supports a wagon and recruit"
-        );
-        assert!(
-            rank_four >= 360 + 190,
-            "rank 4 supports a heavy wagon and recruit"
-        );
-        eprintln!("campaign,{stars}-star,rank2={rank_two},rank3={rank_three},rank4={rank_four}");
-    }
-}

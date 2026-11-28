@@ -8,6 +8,7 @@ fn shipped_mission_content_ids_all_resolve() {
     validate_mission_content(&data.missions_ordered()).unwrap();
 }
 
+#[cfg(not(feature = "demo"))]
 #[test]
 fn shipped_campaign_has_three_acts_and_the_release_content_target() {
     let data = GameData::load().unwrap();
@@ -139,6 +140,7 @@ fn near_unlock_covers_only_one_step_away_missions() {
     assert!(!campaign.is_mission_near_unlock(&two_steps));
 }
 
+#[cfg(not(feature = "demo"))]
 #[test]
 fn shipped_mission_graph_is_reachable_without_buying_armor() {
     let data = GameData::load().unwrap();

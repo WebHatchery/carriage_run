@@ -12,11 +12,6 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
   views for distance, difficulty, reward, time limit, threats, hazards, and full descriptions;
   expose omitted or clipped conditions without obscuring selection or the primary action.
 
-- [ ] **P1 — Diagnose the demo/all-features fixture mismatch.** Re-run the existing relevant
-  campaign checks with demo enabled; fix full-campaign fixtures that assume content excluded from
-  the demo. Retain data-integrity checks and remove assertions for discarded experimental balancing
-  rather than hardcoding new results.
-
 - [ ] **P1 — Separate expedition continuation, banking, and abandonment.** Refine
   `src/ui/journey.rs` and `src/game/action_expedition.rs` so stakes, retained rewards, losses, and
   confirmation are visible before leaving a run.

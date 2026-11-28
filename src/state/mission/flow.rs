@@ -360,12 +360,12 @@ impl MissionRun {
         self.mission_kind == MissionKind::SiegeSupplyRun
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, not(feature = "demo")))]
     pub(crate) fn debug_wave_size(&self) -> u32 {
         self.wave_size()
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, not(feature = "demo")))]
     pub(crate) fn debug_initial_lull(&self) -> f32 {
         match self.wave {
             WavePhase::Lull(t) => t,

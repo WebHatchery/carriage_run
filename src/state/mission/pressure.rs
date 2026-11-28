@@ -190,5 +190,5 @@ impl MissionRun {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "demo")))]
 mod tests;
