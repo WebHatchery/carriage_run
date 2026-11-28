@@ -17,7 +17,7 @@ use macroquad_toolkit::timing::Timer;
 
 /// Extra seconds added to every timed mission when the "Generous Timers"
 /// accessibility assist is on.
-const GENEROUS_TIMER_BONUS: f32 = 15.0;
+pub(crate) const GENEROUS_TIMER_BONUS: f32 = 15.0;
 
 /// Bonus carriage health granted by spending one Reinforced Kit consumable.
 const REINFORCED_KIT_HEALTH: f32 = 55.0;

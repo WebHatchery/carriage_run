@@ -17,6 +17,7 @@ pub use boss::{BossEvent, BossState};
 pub use entities::*;
 pub use equipment::*;
 pub use journey::{ExpeditionRecords, ExpeditionRunSummary, Journey, LegOption, LegReward};
+pub(crate) use mission::GENEROUS_TIMER_BONUS;
 pub use mission::{MissionInput, MissionReport, MissionRun, RewardBreakdown};
 pub use save::{migrate_save_value, SaveData};
 pub use session::GameSession;

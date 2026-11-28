@@ -6,17 +6,21 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
 
 - [ ] **P1 — Exercise later route navigation.** Use agent-controlled pointer or touch input on the
   three-choice capture fixture to move forward and back, verify both ends are bounded, and confirm
-  the selected route reaches loadout and survives reload. The first and last states are captured at
-  1280×720 and 960×540, but those captures do not exercise input.
+  the selected route reaches loadout and survives reload at 1920×1080. Captures do not exercise
+  input.
 - [ ] **P1 — Show complete selected-route conditions.** Review the route detail and loadout
-  views for distance, difficulty, reward, time limit, threats, hazards, and full descriptions;
-  expose omitted or clipped conditions without obscuring selection or the primary action.
+  views for distance, effective difficulty, reward, time limit, threats, hazards, and full
+  descriptions; expose omitted or clipped conditions without obscuring selection or the primary
+  action. The route rating includes its branch adjustment and the loadout deadline includes the
+  generous-timers assist; verify their presentation with agent input. The 1920x1080 Siege Supply
+  Run loadout capture shows the title overlapping the objective and the mix lists spilling below
+  the brief.
 
 - [ ] **P1 — Separate expedition continuation, banking, and abandonment.** Refine
   `src/ui/journey.rs` and `src/game/action_expedition.rs` so stakes, retained rewards, losses, and
   confirmation are visible before leaving a run.
 
-- [ ] **P1 — Reflow combat and preparation at small canvases.** In `src/ui/gameplay_hud.rs`,
+- [ ] **P1 — Review combat and preparation at 1920x1080.** In `src/ui/gameplay_hud.rs`,
   `loadout.rs`, `management.rs`, and shared widgets, keep the road, current threat, guard choices,
   prices, and primary commands readable. Give all collections explicit navigation instead of clipped
   rows.

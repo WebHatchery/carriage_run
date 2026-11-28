@@ -648,8 +648,14 @@ fn draw_route_stats(ctx: &UiContext<'_>, mission: &MissionDef, rect: Rect) {
     draw_cargo_icon(vec2(weight.x + 20.0, weight.y + 22.0));
     draw_stat_text(
         weight,
-        "Cargo Weight",
-        &format!("{:.1}x", mission.difficulty),
+        "Route rating",
+        &format!(
+            "{:.1}x",
+            selected_route_choice(ctx, mission)
+                .map(|choice| mission.difficulty + choice.difficulty_delta)
+                .unwrap_or(mission.difficulty)
+                .max(0.6)
+        ),
     );
 }
 

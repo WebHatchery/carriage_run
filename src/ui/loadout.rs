@@ -157,15 +157,21 @@ fn timing_advisory(ctx: &UiContext<'_>, mission: &crate::data::MissionDef) -> Op
     mission
         .time_limit
         .map(|limit| {
-            route_choice
+            let base = route_choice
                 .map(|choice| limit + choice.time_limit_delta)
                 .unwrap_or(limit)
-                .max(30.0)
+                .max(30.0);
+            base + if ctx.session.campaign.generous_timers {
+                crate::state::GENEROUS_TIMER_BONUS
+            } else {
+                0.0
+            }
         })
         .map(|limit| {
             let distance = route_choice
                 .map(|choice| mission.distance + choice.distance_delta)
-                .unwrap_or(mission.distance);
+                .unwrap_or(mission.distance)
+                .max(420.0);
             let base_speed = if mission.mission_type == "siege_supply_run" {
                 15.2
             } else {
