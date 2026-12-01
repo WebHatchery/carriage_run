@@ -18,6 +18,8 @@ mod ui;
 
 use game::Game;
 
+const UI_FONT_BASE_SIZES: &[u16] = &[12, 14, 17, 18, 24, 62];
+
 fn window_conf() -> Conf {
     capture::capture_window_conf("CARRIAGE", "Carriage Run", 1920, 1080)
 }
@@ -29,6 +31,16 @@ async fn main() {
     eprintln!("Carriage Run build: {}", build_info::diagnostic_line());
 
     let mut game = Game::new().await;
+    let text_scale = macroquad_toolkit::ui::ui_text_scale();
+    let ui_font_sizes = UI_FONT_BASE_SIZES
+        .iter()
+        .map(|size| (f32::from(*size) * text_scale).round() as u16)
+        .collect::<Vec<_>>();
+    macroquad_toolkit::ui::prewarm_default_ui_font(&ui_font_sizes)
+        .expect("Carriage Run UI font should prewarm");
+    clear_background(Color::new(0.018, 0.034, 0.030, 1.0));
+    macroquad_toolkit::ui::draw_default_ui_font_atlas_warmup(&ui_font_sizes);
+    next_frame().await;
 
     // Screenshot harness: when CARRIAGE_CAPTURE_PATH is set, seed a scene,
     // simulate deterministic frames, write a PNG, and exit.
