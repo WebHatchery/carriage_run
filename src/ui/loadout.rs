@@ -3,9 +3,7 @@
 use super::upgrade_visuals::{
     draw_panel, draw_panel_with_fill, draw_section_label, GOLD as UI_GOLD, INK, MUTED, PANEL_ALT,
 };
-use super::widgets::{
-    draw_menu_backdrop, draw_mix_list, draw_top_nav, hover_tooltip, virtual_button,
-};
+use super::widgets::{draw_menu_backdrop, draw_top_nav, hover_tooltip, virtual_button};
 use super::{UiAction, UiContext};
 use crate::state::{CarriageEquipment, GuardKind};
 use macroquad::prelude::*;
@@ -87,12 +85,16 @@ fn draw_mission_summary(ctx: &UiContext<'_>, mission: &crate::data::MissionDef, 
     let (enemy_mix, hazard_mix) = loadout_mixes(ctx, mission);
 
     draw_panel(rect, false);
-    draw_section_label("Mission Brief", rect.x + 22.0, rect.y + 18.0, 330.0);
-    draw_ui_text_ex(
+    draw_section_label("Mission Brief", rect.x + 22.0, rect.y + 18.0, 200.0);
+    draw_text_block(
         &mission.name,
         rect.x + 22.0,
-        rect.y + 45.0,
-        TextStyle::new(26.0, INK).params(),
+        rect.y + 23.0,
+        218.0,
+        27.0,
+        22.0,
+        2.0,
+        INK,
     );
     draw_badge(
         Rect::new(rect.x + 22.0, rect.y + 50.0, 134.0, 25.0),
@@ -108,10 +110,10 @@ fn draw_mission_summary(ctx: &UiContext<'_>, mission: &crate::data::MissionDef, 
     );
     draw_text_block(
         &mission.objective,
-        rect.x + 176.0,
-        rect.y + 28.0,
-        420.0,
-        36.0,
+        rect.x + 256.0,
+        rect.y + 12.0,
+        360.0,
+        49.0,
         16.0,
         3.0,
         MUTED,
@@ -122,22 +124,22 @@ fn draw_mission_summary(ctx: &UiContext<'_>, mission: &crate::data::MissionDef, 
         const COURIER_LOG: Color = Color::new(0.82, 0.71, 0.49, 0.92);
         draw_text_block(
             &mission.intro_text,
-            rect.x + 176.0,
-            rect.y + 66.0,
-            432.0,
-            42.0,
+            rect.x + 256.0,
+            rect.y + 64.0,
+            360.0,
+            38.0,
             14.0,
             3.0,
             COURIER_LOG,
         );
     }
-    draw_mix_list(
-        Rect::new(rect.x + 628.0, rect.y + 24.0, 204.0, 74.0),
+    draw_brief_mix(
+        Rect::new(rect.x + 640.0, rect.y + 10.0, 195.0, 92.0),
         "Threats",
         &enemy_mix,
     );
-    draw_mix_list(
-        Rect::new(rect.x + 856.0, rect.y + 24.0, 188.0, 74.0),
+    draw_brief_mix(
+        Rect::new(rect.x + 856.0, rect.y + 10.0, 195.0, 92.0),
         "Hazards",
         &hazard_mix,
     );
@@ -204,17 +206,31 @@ fn loadout_mixes(
         enemies.extend(choice.enemy_add.iter().cloned());
         hazards.extend(choice.hazard_add.iter().cloned());
     }
-    (compact_mix(enemies), compact_mix(hazards))
+    (enemies, hazards)
 }
 
-fn compact_mix(values: Vec<String>) -> Vec<String> {
-    if values.len() <= 3 {
-        return values;
-    }
-    let hidden = values.len() - 3;
-    let mut compact = values.into_iter().take(3).collect::<Vec<_>>();
-    compact.push(format!("{} more", hidden));
-    compact
+fn draw_brief_mix(rect: Rect, title: &str, values: &[String]) {
+    draw_ui_text_ex(
+        title,
+        rect.x,
+        rect.y + 15.0,
+        TextStyle::new(15.0, UI_GOLD).params(),
+    );
+    let text = values
+        .iter()
+        .map(|value| display_name(value))
+        .collect::<Vec<_>>()
+        .join(", ");
+    draw_text_block(
+        &text,
+        rect.x,
+        rect.y + 20.0,
+        rect.w,
+        rect.h - 20.0,
+        14.0,
+        2.0,
+        MUTED,
+    );
 }
 
 fn draw_slot_row(

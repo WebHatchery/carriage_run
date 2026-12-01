@@ -145,25 +145,6 @@ fn draw_header_stat(rect: Rect, label: &str, value: &str, icon: &str) {
     );
 }
 
-pub(super) fn draw_mix_list(rect: Rect, title: &str, values: &[String]) {
-    draw_ui_text_ex(
-        title,
-        rect.x,
-        rect.y,
-        TextStyle::new(18.0, UI_GOLD).params(),
-    );
-    let mut y = rect.y + 26.0;
-    for value in values {
-        draw_badge(
-            Rect::new(rect.x, y, rect.w, 20.0),
-            &display_name(value),
-            Color::new(0.06, 0.08, 0.07, 0.92),
-            MUTED,
-        );
-        y += 24.0;
-    }
-}
-
 pub(super) fn draw_menu_backdrop(scroll: f32) {
     draw_upgrade_backdrop();
     for i in 0..10 {

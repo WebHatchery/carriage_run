@@ -19,12 +19,7 @@ mod ui;
 use game::Game;
 
 fn window_conf() -> Conf {
-    capture::capture_window_conf(
-        "CARRIAGE",
-        "Carriage Run",
-        1920,
-        1080,
-    )
+    capture::capture_window_conf("CARRIAGE", "Carriage Run", 1920, 1080)
 }
 
 #[macroquad::main(window_conf)]
@@ -83,11 +78,12 @@ async fn main() {
     // Route both the window close button and in-game EXIT GAME controls through
     // the same final-save path.
     prevent_quit();
-    let mut analytics = macroquad_toolkit::analytics::GameAnalytics::start(
+    let mut analytics = macroquad_toolkit::analytics::GameAnalytics::start_with_preference(
         include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/analytics.json")),
         env!("CARGO_PKG_VERSION"),
         true,
         option_env!("WEBHATCHERY_ANALYTICS_SOURCE"),
+        true,
     )
     .await;
 
