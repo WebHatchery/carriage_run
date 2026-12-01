@@ -1,7 +1,28 @@
 //! Expedition entry, branch, event, and reward intents.
 
 use super::Game;
+use crate::state::Journey;
 use crate::ui::UiAction;
+
+fn expedition_return_notice(journey: &Journey) -> String {
+    let tokens = journey.legs_cleared as i64
+        + if journey.won {
+            Journey::EXPEDITION_WIN_TOKENS
+        } else {
+            0
+        };
+    if journey.alive {
+        format!(
+            "Banked {} gold and earned {} expedition tokens",
+            journey.banked_gold, tokens
+        )
+    } else {
+        format!(
+            "Returned with {} tokens; {} gold salvage was already paid",
+            tokens, journey.payout
+        )
+    }
+}
 
 impl Game {
     pub(super) fn apply_expedition_action(&mut self, action: &UiAction) -> bool {
@@ -104,15 +125,10 @@ impl Game {
                 }
             }
             UiAction::JourneyBank => {
-                let banked = self
-                    .session
-                    .journey
-                    .as_ref()
-                    .filter(|journey| journey.alive)
-                    .map(|journey| journey.banked_gold);
+                let notice = self.session.journey.as_ref().map(expedition_return_notice);
                 self.session.journey_bank_and_return();
-                if let Some(gold) = banked {
-                    self.notifications.success(format!("Banked {} gold", gold));
+                if let Some(notice) = notice {
+                    self.notifications.success(notice);
                 }
                 self.auto_save();
             }
