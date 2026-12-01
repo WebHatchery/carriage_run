@@ -90,7 +90,7 @@ impl Default for RuntimeSettings {
     fn default() -> Self {
         Self {
             display: GameSettings::default(),
-            resolution: "1280x720".to_owned(),
+            resolution: "1920x1080".to_owned(),
             vsync: true,
             fps_cap: 60,
             colorblind_safe: false,
@@ -120,7 +120,7 @@ impl RuntimeSettings {
         self.display.sanitize();
         self.resolution = match self.resolution.as_str() {
             "960x540" | "1280x720" | "1600x900" | "1920x1080" => self.resolution.clone(),
-            _ => "1280x720".to_owned(),
+            _ => "1920x1080".to_owned(),
         };
         self.fps_cap = self.fps_cap.clamp(30, 240);
         self.text_size = self.text_size.clamp(0.8, 2.0);

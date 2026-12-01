@@ -9,7 +9,7 @@ fn settings_sanitize_invalid_display_preferences() {
         ..RuntimeSettings::default()
     };
     settings.sanitize();
-    assert_eq!(settings.resolution, "1280x720");
+    assert_eq!(settings.resolution, "1920x1080");
     assert_eq!(settings.fps_cap, 30);
     assert_eq!(settings.text_size, 2.0);
 }
