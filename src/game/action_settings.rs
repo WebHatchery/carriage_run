@@ -144,7 +144,9 @@ impl Game {
             _ => {}
         }
         self.settings.sanitize();
-        self.settings.apply();
+        if id != "resolution" {
+            self.settings.apply();
+        }
         self.save_runtime_settings();
     }
 
