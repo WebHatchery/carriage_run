@@ -5,6 +5,12 @@ use macroquad_toolkit::settings::GameSettings;
 use serde::{Deserialize, Serialize};
 
 pub const SETTINGS_KEY: &str = "carriage_run_settings";
+const DEFAULT_RESOLUTION: &str = "1920x1080";
+const CURRENT_RESOLUTION_SETTINGS_VERSION: u8 = 1;
+
+fn legacy_resolution_settings_version() -> u8 {
+    0
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
@@ -76,6 +82,8 @@ impl KeyBindings {
 pub struct RuntimeSettings {
     pub display: GameSettings,
     pub resolution: String,
+    #[serde(default = "legacy_resolution_settings_version")]
+    resolution_settings_version: u8,
     pub vsync: bool,
     pub fps_cap: u32,
     pub colorblind_safe: bool,
@@ -90,7 +98,8 @@ impl Default for RuntimeSettings {
     fn default() -> Self {
         Self {
             display: GameSettings::default(),
-            resolution: "1920x1080".to_owned(),
+            resolution: DEFAULT_RESOLUTION.to_owned(),
+            resolution_settings_version: CURRENT_RESOLUTION_SETTINGS_VERSION,
             vsync: true,
             fps_cap: 60,
             colorblind_safe: false,
@@ -109,6 +118,13 @@ impl RuntimeSettings {
             macroquad_toolkit::persistence::load_json_key(game_name, SETTINGS_KEY)
                 .unwrap_or_default();
         settings.sanitize();
+        if settings.resolution_settings_version < CURRENT_RESOLUTION_SETTINGS_VERSION {
+            settings.resolution = DEFAULT_RESOLUTION.to_owned();
+            settings.resolution_settings_version = CURRENT_RESOLUTION_SETTINGS_VERSION;
+            if let Err(error) = settings.save(game_name) {
+                eprintln!("Carriage Run display settings migration failed: {error}");
+            }
+        }
         settings
     }
 
@@ -120,7 +136,7 @@ impl RuntimeSettings {
         self.display.sanitize();
         self.resolution = match self.resolution.as_str() {
             "960x540" | "1280x720" | "1600x900" | "1920x1080" => self.resolution.clone(),
-            _ => "1920x1080".to_owned(),
+            _ => DEFAULT_RESOLUTION.to_owned(),
         };
         self.fps_cap = self.fps_cap.clamp(30, 240);
         self.text_size = self.text_size.clamp(0.8, 2.0);
