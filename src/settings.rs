@@ -136,6 +136,21 @@ impl RuntimeSettings {
         macroquad_toolkit::ui::set_ui_text_scale(self.text_size * self.display.ui_text_scale);
     }
 
+    /// Applies the saved window size while windowed; captures own their dimensions.
+    pub fn apply_resolution(&self) {
+        if self.display.fullscreen || macroquad_toolkit::capture::capture_requested("CARRIAGE") {
+            return;
+        }
+
+        let (width, height) = match self.resolution.as_str() {
+            "960x540" => (960.0, 540.0),
+            "1280x720" => (1280.0, 720.0),
+            "1600x900" => (1600.0, 900.0),
+            _ => (1920.0, 1080.0),
+        };
+        macroquad::window::request_new_screen_size(width, height);
+    }
+
     pub fn audio_visible(&self, page_focused: bool) -> bool {
         page_focused && self.display.master_volume > 0.0
     }

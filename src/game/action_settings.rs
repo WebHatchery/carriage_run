@@ -58,6 +58,9 @@ impl Game {
             _ => {}
         }
         self.settings.apply();
+        if id == "fullscreen" {
+            self.settings.apply_resolution();
+        }
         self.save_runtime_settings();
     }
 
@@ -144,7 +147,9 @@ impl Game {
             _ => {}
         }
         self.settings.sanitize();
-        if id != "resolution" {
+        if id == "resolution" {
+            self.settings.apply_resolution();
+        } else {
             self.settings.apply();
         }
         self.save_runtime_settings();

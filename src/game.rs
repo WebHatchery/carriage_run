@@ -97,6 +97,7 @@ impl Game {
 
         let settings = RuntimeSettings::load(&data.config.game_name);
         settings.apply();
+        settings.apply_resolution();
         let mut localizer = Localizer::load(Language::from_id(&settings.language))
             .unwrap_or_else(|_| Localizer::english());
         let locale = localizer.language();
