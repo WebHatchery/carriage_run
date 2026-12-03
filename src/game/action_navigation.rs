@@ -58,9 +58,18 @@ impl Game {
             UiAction::OpenRecords => self.session.open_records(),
             UiAction::SetCodexTab(tab) => self.session.set_codex_tab(*tab),
             UiAction::ReturnTitle => self.session.return_title(),
-            UiAction::PauseGame => self.session.pause_play(),
+            UiAction::PauseGame => macroquad_toolkit::menu::open(),
+            UiAction::OpenSharedSettings => macroquad_toolkit::menu::open_settings(),
             UiAction::ResumeGame => self.session.resume_play(),
-            UiAction::ExitGame => self.request_exit(),
+            UiAction::ExitGame => {
+                // Natively this raises the quit request handled by the main
+                // loop's final save; a browser page leaves, so save first.
+                #[cfg(target_arch = "wasm32")]
+                if let Err(error) = self.shutdown() {
+                    eprintln!("Carriage Run final save failed: {error}");
+                }
+                macroquad_toolkit::menu::quit_game();
+            }
             _ => return false,
         }
         true

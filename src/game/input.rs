@@ -83,14 +83,19 @@ impl Game {
         if is_key_pressed(self.settings.bindings.key("load")) {
             self.events.push(UiAction::Load);
         }
-        if is_key_pressed(KeyCode::Escape) {
+        // Escape backs out of confirmations and sub-screens; during a run and
+        // on the title it is left for the shared pause menu.
+        let leaves_screen = self.session.pending_confirm.is_some()
+            || !matches!(
+                self.session.screen,
+                Screen::Playing | Screen::Journey | Screen::Title
+            );
+        if leaves_screen && macroquad_toolkit::menu::take_escape() {
             if self.session.pending_confirm.is_some() {
                 self.events.push(UiAction::DismissConfirm);
                 return;
             }
             match self.session.screen {
-                Screen::Playing => self.events.push(UiAction::PauseGame),
-                Screen::Paused => self.events.push(UiAction::ResumeGame),
                 Screen::Results => self.events.push(UiAction::OpenMap),
                 Screen::DemoEnd => self.events.push(UiAction::ReturnTitle),
                 Screen::Settings if self.session.mission.is_some() => {
@@ -107,7 +112,7 @@ impl Game {
                 Screen::MissionMap => self.events.push(UiAction::ReturnTitle),
                 Screen::Codex => self.events.push(UiAction::ReturnTitle),
                 Screen::Cosmetics | Screen::Credits => self.events.push(UiAction::ReturnTitle),
-                Screen::Journey | Screen::Title => {}
+                Screen::Playing | Screen::Journey | Screen::Title => {}
             }
         }
     }
@@ -138,7 +143,6 @@ impl Game {
         if pad.menu {
             match self.session.screen {
                 Screen::Playing => self.events.push(UiAction::PauseGame),
-                Screen::Paused => self.events.push(UiAction::ResumeGame),
                 _ => self.events.push(UiAction::OpenSettings),
             }
             return;
@@ -146,7 +150,6 @@ impl Game {
         if pad.cancel {
             match self.session.screen {
                 Screen::Playing => self.events.push(UiAction::PauseGame),
-                Screen::Paused => self.events.push(UiAction::ResumeGame),
                 Screen::Results => self.events.push(UiAction::OpenMap),
                 Screen::DemoEnd => self.events.push(UiAction::ReturnTitle),
                 Screen::Settings if self.session.mission.is_some() => {
@@ -186,7 +189,6 @@ impl Game {
             }),
             Screen::MissionMap => self.events.push(UiAction::OpenLoadout),
             Screen::Loadout => self.events.push(UiAction::BeginMission),
-            Screen::Paused => self.events.push(UiAction::ResumeGame),
             Screen::Results => self.events.push(UiAction::OpenMap),
             Screen::DemoEnd => self.events.push(UiAction::RequestDemoReplay),
             Screen::Settings => self.events.push(if self.session.mission.is_some() {

@@ -56,7 +56,6 @@ impl Game {
         use macroquad_toolkit::analytics::RunState;
         match self.session.screen {
             Screen::Playing => RunState::Playing { mode: "mission" },
-            Screen::Paused => RunState::Paused,
             Screen::Settings if self.session.mission.is_some() => RunState::Paused,
             Screen::Results | Screen::DemoEnd => {
                 self.session
@@ -95,7 +94,30 @@ impl Game {
             ));
         }
 
-        let settings = RuntimeSettings::load(&data.config.game_name);
+        let mut settings = RuntimeSettings::load(&data.config.game_name);
+        // Older builds kept volume/fullscreen/motion here; they seed the
+        // shared settings until the player saves the shared page.
+        let mut seed = settings.display.clone();
+        seed.reduced_motion = settings.reduced_motion;
+        settings.adopt_shared(macroquad_toolkit::menu::install_with_defaults(
+            &data.config.game_name,
+            macroquad_toolkit::settings::SettingsFeatures {
+                fullscreen: true,
+                effects: true,
+                ..Default::default()
+            },
+            seed,
+        ));
+        macroquad_toolkit::menu::set_pause_actions(&[
+            macroquad_toolkit::menu::PauseAction {
+                id: "save",
+                label: "Save Game",
+            },
+            macroquad_toolkit::menu::PauseAction {
+                id: "options",
+                label: "Game Options",
+            },
+        ]);
         settings.apply();
         settings.apply_resolution();
         let mut localizer = Localizer::load(Language::from_id(&settings.language))
@@ -181,7 +203,29 @@ impl Game {
         game
     }
 
+    /// React to the shared Escape menu.
+    pub fn handle_menu(&mut self, event: macroquad_toolkit::menu::MenuEvent) {
+        use macroquad_toolkit::menu::MenuEvent;
+        match event {
+            MenuEvent::ExitToMenu => self.events.push(UiAction::ReturnTitle),
+            MenuEvent::SettingsApplied(shared) => {
+                self.settings.adopt_shared(shared);
+                self.settings.apply();
+                self.settings.apply_resolution();
+                self.audio.apply_settings(&self.settings);
+                if let Err(err) = self.settings.save(&self.data.config.game_name) {
+                    self.notifications
+                        .warning(format!("Preferences save failed: {err}"));
+                }
+            }
+            MenuEvent::Action("save") => self.events.push(UiAction::Save),
+            MenuEvent::Action("options") => self.events.push(UiAction::OpenSettings),
+            MenuEvent::Action(_) => {}
+        }
+    }
+
     pub fn update(&mut self, dt: f32) {
+        macroquad_toolkit::menu::set_in_game(self.session.screen != crate::state::Screen::Title);
         self.notifications.update(dt);
         if self.startup_error.is_some() {
             return;
@@ -193,7 +237,7 @@ impl Game {
             && self.session.screen == crate::state::Screen::Playing
             && !macroquad_toolkit::capture::capture_requested("CARRIAGE")
         {
-            self.session.pause_play();
+            macroquad_toolkit::menu::open();
             self.notifications
                 .info("Window focus lost — game paused. Tap RESUME when ready.");
         }
@@ -202,7 +246,7 @@ impl Game {
                 self.notifications.info("Controller connected");
             } else {
                 if self.session.screen == crate::state::Screen::Playing {
-                    self.session.pause_play();
+                    macroquad_toolkit::menu::open();
                 }
                 self.notifications
                     .warning("Controller disconnected — reconnect it or use the visible controls.");

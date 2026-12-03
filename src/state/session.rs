@@ -169,12 +169,6 @@ impl GameSession {
         self.codex_tab = tab;
     }
 
-    pub fn pause_play(&mut self) {
-        if self.screen == Screen::Playing && self.mission.is_some() {
-            self.screen = Screen::Paused;
-        }
-    }
-
     pub fn resume_play(&mut self) {
         if self.mission.is_some() {
             self.screen = Screen::Playing;

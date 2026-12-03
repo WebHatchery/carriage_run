@@ -114,7 +114,7 @@ fn draw_runtime_preferences(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<
     let panel = Rect::new(640.0, 386.0, 600.0, 298.0);
     draw_panel(panel, true);
     draw_section_label(
-        "Display & Audio",
+        "Display & Controls",
         panel.x + 18.0,
         panel.y + 22.0,
         panel.w - 36.0,
@@ -123,16 +123,6 @@ fn draw_runtime_preferences(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<
     let columns = runtime_columns(panel);
     let mut y = panel.y + 54.0;
     let mut column = columns[0];
-    toggle_row(
-        "fullscreen",
-        &ctx.localization.display("settings.fullscreen"),
-        settings.display.fullscreen,
-        column,
-        y,
-        mouse,
-        actions,
-    );
-    y += 32.0;
     toggle_row(
         "vsync",
         &ctx.localization.display("settings.vsync"),
@@ -147,16 +137,6 @@ fn draw_runtime_preferences(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<
         "colorblind_safe",
         &ctx.localization.display("settings.colorblind"),
         settings.colorblind_safe,
-        column,
-        y,
-        mouse,
-        actions,
-    );
-    y += 32.0;
-    toggle_row(
-        "reduced_motion",
-        &ctx.localization.display("settings.reduced_motion"),
-        settings.reduced_motion,
         column,
         y,
         mouse,
@@ -201,36 +181,6 @@ fn draw_runtime_preferences(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<
         "text_size",
         &ctx.localization.display("settings.text_size"),
         &format!("{:.1}x", settings.text_size),
-        column,
-        y,
-        mouse,
-        actions,
-    );
-    y += 32.0;
-    cycle_row(
-        "master_volume",
-        "Master volume",
-        &percent(settings.display.master_volume),
-        column,
-        y,
-        mouse,
-        actions,
-    );
-    y += 32.0;
-    cycle_row(
-        "sfx_volume",
-        "SFX volume",
-        &percent(settings.display.sfx_volume),
-        column,
-        y,
-        mouse,
-        actions,
-    );
-    y += 32.0;
-    cycle_row(
-        "music_volume",
-        "Music volume",
-        &percent(settings.display.music_volume),
         column,
         y,
         mouse,
@@ -327,8 +277,4 @@ fn cycle_row(
     ) {
         actions.push(UiAction::CycleRuntimeSetting(id.to_owned()));
     }
-}
-
-fn percent(value: f32) -> String {
-    format!("{}%", (value * 100.0).round() as i32)
 }

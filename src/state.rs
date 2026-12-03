@@ -41,7 +41,6 @@ pub enum Screen {
     Upgrades,
     Settings,
     Playing,
-    Paused,
     Results,
     DemoEnd,
     Journey,

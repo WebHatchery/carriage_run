@@ -137,7 +137,7 @@ fn draw_routes_header(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiActi
         ("Shop", "shop", UiAction::OpenShop, false),
         ("Guards", "guards", UiAction::OpenGuards, false),
         ("Upgrades", "up", UiAction::OpenUpgrades, false),
-        ("Settings", "settings", UiAction::OpenSettings, false),
+        ("Options", "settings", UiAction::OpenSettings, false),
     ];
     let mut x = 678.0;
     for (label, icon, action, active) in nav {

@@ -15,7 +15,6 @@ fn active_route_screens_request_music() {
 #[test]
 fn pause_and_management_screens_stop_music() {
     for screen in [
-        Screen::Paused,
         Screen::Settings,
         Screen::Loadout,
         Screen::Results,

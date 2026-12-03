@@ -41,10 +41,8 @@ impl Game {
 
     fn toggle_runtime_setting(&mut self, id: &str) {
         match id {
-            "fullscreen" => self.settings.display.fullscreen = !self.settings.display.fullscreen,
             "vsync" => self.settings.vsync = !self.settings.vsync,
             "colorblind_safe" => self.settings.colorblind_safe = !self.settings.colorblind_safe,
-            "reduced_motion" => self.settings.reduced_motion = !self.settings.reduced_motion,
             "drag_toggle" => {
                 self.settings.drag_preference = match self.settings.drag_preference {
                     crate::settings::DragPreference::Hold => {
@@ -58,9 +56,6 @@ impl Game {
             _ => {}
         }
         self.settings.apply();
-        if id == "fullscreen" {
-            self.settings.apply_resolution();
-        }
         self.save_runtime_settings();
     }
 
@@ -89,17 +84,6 @@ impl Game {
                 } else {
                     self.settings.text_size + 0.2
                 };
-            }
-            "master_volume" => {
-                self.settings.display.master_volume =
-                    cycle_volume(self.settings.display.master_volume)
-            }
-            "sfx_volume" => {
-                self.settings.display.sfx_volume = cycle_volume(self.settings.display.sfx_volume)
-            }
-            "music_volume" => {
-                self.settings.display.music_volume =
-                    cycle_volume(self.settings.display.music_volume)
             }
             "steering" => {
                 let left = self.settings.bindings.steer_left == "A";
@@ -160,14 +144,6 @@ impl Game {
             self.notifications
                 .warning(format!("Preferences save failed: {err}"));
         }
-    }
-}
-
-fn cycle_volume(value: f32) -> f32 {
-    if value <= 0.0 {
-        1.0
-    } else {
-        (value - 0.2).max(0.0)
     }
 }
 

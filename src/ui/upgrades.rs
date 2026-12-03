@@ -94,7 +94,7 @@ fn draw_nav_tiles(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>)
         ("Shop", "shop", UiAction::OpenShop, false),
         ("Guards", "guards", UiAction::OpenGuards, false),
         ("Upgrades", "up", UiAction::OpenUpgrades, true),
-        ("Settings", "settings", UiAction::OpenSettings, false),
+        ("Options", "settings", UiAction::OpenSettings, false),
     ];
     let mut x = 766.0;
     for (label, icon, action, active) in nav {

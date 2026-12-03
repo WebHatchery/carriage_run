@@ -145,6 +145,13 @@ impl RuntimeSettings {
         }
     }
 
+    /// Adopt the shared settings page's preferences (volume, fullscreen,
+    /// motion); this struct keeps only Carriage Run's own options.
+    pub fn adopt_shared(&mut self, shared: GameSettings) {
+        self.reduced_motion = shared.reduced_motion;
+        self.display = shared;
+    }
+
     pub fn apply(&self) {
         let mut display = self.display.clone();
         display.reduced_motion = self.reduced_motion;

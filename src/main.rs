@@ -70,9 +70,10 @@ async fn main() {
                         screen_width() as u32,
                         screen_height() as u32,
                     );
-                } else {
+                } else if macroquad_toolkit::menu::begin_frame() {
                     game.update(dt);
                     game.draw();
+                    macroquad_toolkit::menu::end_frame();
                 }
             })
             .await;
@@ -104,8 +105,14 @@ async fn main() {
             game.request_exit();
         }
         let dt = get_frame_time().min(0.1);
-        game.update(dt);
-        game.draw();
+        if macroquad_toolkit::menu::begin_frame() {
+            game.update(dt);
+            game.draw();
+            macroquad_toolkit::menu::end_frame();
+        }
+        while let Some(event) = macroquad_toolkit::menu::take_event() {
+            game.handle_menu(event);
+        }
         let run = game.analytics_run_state();
         analytics.observe_run(run);
         analytics.update(matches!(

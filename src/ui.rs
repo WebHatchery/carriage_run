@@ -63,6 +63,8 @@ pub enum UiAction {
     OpenGuards,
     OpenUpgrades,
     OpenSettings,
+    /// The shared toolkit settings page (volume, display, motion).
+    OpenSharedSettings,
     OpenCodex,
     OpenCosmetics,
     OpenCredits,
@@ -179,7 +181,6 @@ pub fn draw_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
         Screen::Upgrades => upgrades::draw_upgrades(&ctx, mouse, &mut actions),
         Screen::Settings => management::draw_settings(&ctx, mouse, &mut actions),
         Screen::Playing => gameplay::draw_gameplay(&ctx, mouse, &mut actions),
-        Screen::Paused => management::draw_pause(&ctx, mouse, &mut actions),
         Screen::Results => draw_results(&ctx, mouse, &mut actions),
         Screen::DemoEnd => demo_end::draw_demo_end(&ctx, mouse, &mut actions),
         Screen::Journey => journey::draw_journey(&ctx, mouse, &mut actions),
@@ -345,7 +346,7 @@ fn draw_title(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
         ButtonTone::Secondary,
         mouse,
     ) {
-        actions.push(UiAction::OpenSettings);
+        actions.push(UiAction::OpenSharedSettings);
     }
     y += 54.0;
     if virtual_button(

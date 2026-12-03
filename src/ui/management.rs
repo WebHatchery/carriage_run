@@ -170,7 +170,7 @@ pub(super) fn draw_settings(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<
         );
     } else {
         draw_menu_backdrop(126.0);
-        draw_top_nav(ctx, "Settings", mouse, actions);
+        draw_top_nav(ctx, "Options", mouse, actions);
         draw_settings_panel(
             ctx,
             mouse,
@@ -179,81 +179,6 @@ pub(super) fn draw_settings(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<
             false,
         );
         super::settings_aux::draw_settings_aux(ctx, mouse, actions);
-    }
-}
-
-pub(super) fn draw_pause(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    if ctx.session.mission.is_some() {
-        let mut ignored = Vec::new();
-        gameplay::draw_gameplay(ctx, mouse, &mut ignored);
-    } else {
-        draw_menu_backdrop(0.0);
-    }
-
-    draw_dim_overlay();
-    let panel = Rect::new(420.0, 156.0, 440.0, 382.0);
-    draw_panel(panel, true);
-    draw_text_centered_in_box(
-        "Paused",
-        panel.x + 36.0,
-        panel.y + 34.0,
-        panel.w - 72.0,
-        44.0,
-        38.0,
-        INK,
-    );
-
-    if let Some(run) = &ctx.session.mission {
-        draw_text_centered_in_box(
-            &run.mission_name,
-            panel.x + 38.0,
-            panel.y + 84.0,
-            panel.w - 76.0,
-            28.0,
-            21.0,
-            MUTED,
-        );
-    }
-
-    let mut y = panel.y + 138.0;
-    if virtual_button(
-        Rect::new(panel.x + 78.0, y, panel.w - 156.0, 42.0),
-        "Resume",
-        ctx.session.mission.is_some(),
-        ButtonTone::Positive,
-        mouse,
-    ) {
-        actions.push(UiAction::ResumeGame);
-    }
-    y += 56.0;
-    if virtual_button(
-        Rect::new(panel.x + 78.0, y, panel.w - 156.0, 42.0),
-        &ctx.localization.display("menu.settings"),
-        true,
-        ButtonTone::Primary,
-        mouse,
-    ) {
-        actions.push(UiAction::OpenSettings);
-    }
-    y += 56.0;
-    if virtual_button(
-        Rect::new(panel.x + 78.0, y, panel.w - 156.0, 42.0),
-        "Save",
-        true,
-        ButtonTone::Secondary,
-        mouse,
-    ) {
-        actions.push(UiAction::Save);
-    }
-    y += 56.0;
-    if virtual_button(
-        Rect::new(panel.x + 78.0, y, panel.w - 156.0, 42.0),
-        "Route Map",
-        true,
-        ButtonTone::Muted,
-        mouse,
-    ) {
-        actions.push(UiAction::OpenMap);
     }
 }
 
@@ -606,7 +531,7 @@ fn draw_settings_panel(
 ) {
     draw_panel(panel, true);
     draw_ui_text_ex(
-        "Settings",
+        "Options",
         panel.x + 34.0,
         panel.y + 46.0,
         TextStyle::new(33.0, INK).params(),

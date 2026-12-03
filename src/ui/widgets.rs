@@ -97,7 +97,7 @@ pub(super) fn draw_top_nav(
             active == "upgrades",
         ),
         (
-            "Settings",
+            "Options",
             "settings",
             UiAction::OpenSettings,
             active == "settings",
@@ -122,7 +122,7 @@ fn active_nav_id(title: &str) -> &'static str {
     match title {
         "Hire Shop" => "shop",
         "Guard Roster" => "guards",
-        "Settings" => "settings",
+        "Options" => "settings",
         "Mission Loadout" | "Routes" => "map",
         _ => "",
     }
