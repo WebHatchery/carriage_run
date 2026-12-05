@@ -85,6 +85,12 @@ jobs:
         run: cargo test --manifest-path Cargo.toml --locked --all-features
 
       - name: Build WebGL release
+        # Keep the existing WebGL download budget without changing native builds.
+        env:
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: z
+          CARGO_PROFILE_RELEASE_LTO: fat
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '1'
+          CARGO_PROFILE_RELEASE_STRIP: symbols
         shell: bash
         run: |
           export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS="--remap-path-prefix=${GITHUB_WORKSPACE}=source --remap-path-prefix=${CARGO_HOME}=cargo-home -C link-arg=--import-undefined -C link-arg=--allow-undefined"
@@ -95,7 +101,9 @@ jobs:
         run: |
           wasm_name="$(cargo metadata --manifest-path Cargo.toml --locked --no-deps --format-version 1 | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["packages"][0]["name"].replace("-","_")+".wasm")')"
           test -s "target/wasm32-unknown-unknown/release/${wasm_name}"
-          test "$(stat -c%s "target/wasm32-unknown-unknown/release/${wasm_name}")" -le 2500000
+          size="$(stat -c%s "target/wasm32-unknown-unknown/release/${wasm_name}")"
+          echo "WebGL artifact: ${size} bytes (budget: 2500000)"
+          test "$size" -le 2500000
 
   windows-build:
     name: Build Windows release and publisher check
