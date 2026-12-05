@@ -1,7 +1,7 @@
 <# Validates Steam asset filenames, formats, dimensions, screenshots, and logo alpha. #>
 param(
     [string]$AssetDir = "store_assets\steam",
-    [string]$Spec = "docs\PC_DEMO_STEAM_ASSET_SPEC.json",
+    [string]$Spec = (Join-Path $PSScriptRoot "fixtures\PC_DEMO_STEAM_ASSET_SPEC.json"),
     [string]$Output = "dist\steam_assets\audit.json"
 )
 

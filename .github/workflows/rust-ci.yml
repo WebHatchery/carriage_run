@@ -33,7 +33,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: WebHatchery/macroquad-toolkit
-          ref: 1ea59565e144d8da4deffd187bcd6d2bb657b504
+          ref: 6289055a935eb8ca67ead1e0a1f5504ec9a7f7d6
           path: macroquad-toolkit
 
       - name: Install Linux build dependencies
@@ -113,7 +113,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: WebHatchery/macroquad-toolkit
-          ref: 1ea59565e144d8da4deffd187bcd6d2bb657b504
+          ref: 6289055a935eb8ca67ead1e0a1f5504ec9a7f7d6
           path: macroquad-toolkit
 
       - name: Setup Rust

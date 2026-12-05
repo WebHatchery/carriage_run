@@ -1,8 +1,7 @@
 <# Builds synthetic images to verify Steam asset acceptance and rejection paths. #>
 $ErrorActionPreference = "Stop"
-$gameDir = Split-Path -Parent $PSScriptRoot
 $auditScript = Join-Path $PSScriptRoot "audit_steam_assets.ps1"
-$specPath = Join-Path $gameDir "docs\PC_DEMO_STEAM_ASSET_SPEC.json"
+$specPath = Join-Path $PSScriptRoot "fixtures\PC_DEMO_STEAM_ASSET_SPEC.json"
 $tempBase = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
 $tempRoot = [IO.Path]::GetFullPath((Join-Path $tempBase "carriage_run_steam_assets_$([Guid]::NewGuid().ToString('N'))"))
 $safePrefix = $tempBase.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
