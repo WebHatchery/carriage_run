@@ -304,7 +304,7 @@ impl Game {
 
         if let Some(error) = &self.startup_error {
             let virtual_ui = begin_virtual_ui_frame(ui::LOGICAL_WIDTH, ui::LOGICAL_HEIGHT);
-            if self.input_enabled && ui::draw_recovery_screen(error, virtual_ui.mouse_position()) {
+            if ui::draw_recovery_screen(error, virtual_ui.mouse_position()) && self.input_enabled {
                 self.exit_requested = true;
             }
             end_virtual_ui_frame();

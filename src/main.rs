@@ -47,8 +47,9 @@ async fn main() {
     if let Some(configs) = capture::CaptureConfig::all_from_env("CARRIAGE") {
         let performance_output = performance::output_path();
         let mut performance_scenes = Vec::new();
+        let baseline = game.capture_baseline();
         for config in configs {
-            game.begin_capture_scene(&config.scene);
+            game.begin_capture_scene(&config.scene, &baseline);
             let mut profiler = performance_output.as_ref().map(|_| {
                 performance::SceneProfiler::new(
                     &config.scene,

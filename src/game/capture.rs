@@ -1,24 +1,56 @@
 //! Scene seeding for the headless screenshot harness (see `run_capture`).
 
 use super::Game;
+use crate::data::MissionDef;
 use crate::localization::Language;
+use crate::state::GameSession;
 use crate::state::{
     CodexTab, ConfirmPrompt, ExpeditionRunSummary, Journey, MissionInput, MissionRecord,
     MissionReport, MissionRun, Screen,
 };
 use macroquad::prelude::{vec2, Rect};
+use macroquad_toolkit::menu;
 
 #[cfg(test)]
 mod tests;
 
+pub struct CaptureBaseline {
+    muddy_road: Option<MissionDef>,
+    startup_error: Option<String>,
+    language: Language,
+}
+
 impl Game {
-    /// Seed a specific scene for the screenshot harness.
-    pub fn begin_capture_scene(&mut self, scene: &str) {
-        let (scene, language) = localized_scene(scene);
-        if let Some(language) = language {
-            self.localizer.set_language(language);
-            self.settings.language = language.id().to_owned();
+    pub fn capture_baseline(&self) -> CaptureBaseline {
+        CaptureBaseline {
+            muddy_road: self.data.missions.get("muddy_road").cloned(),
+            startup_error: self.startup_error.clone(),
+            language: self.localizer.language(),
         }
+    }
+
+    /// Seed a specific scene for the screenshot harness.
+    pub fn begin_capture_scene(&mut self, scene: &str, baseline: &CaptureBaseline) {
+        menu::close();
+        self.events.drain().for_each(drop);
+        self.notifications = macroquad_toolkit::notifications::NotificationManager::new();
+        *self.tooltip.get_mut() = macroquad_toolkit::ui::HoverTooltip::new();
+        self.startup_error.clone_from(&baseline.startup_error);
+        if self.startup_error.is_some() {
+            return;
+        }
+        self.session = GameSession::new(&self.data.config, self.data.first_mission_id());
+        self.session.sync_chassis(&self.data);
+        self.save_dirty = false;
+        if let Some(mission) = &baseline.muddy_road {
+            self.data
+                .missions
+                .insert(mission.id.clone(), mission.clone());
+        }
+        let (scene, language) = localized_scene(scene);
+        let language = language.unwrap_or(baseline.language);
+        self.localizer.set_language(language);
+        self.settings.language = language.id().to_owned();
         match scene {
             "map_three_routes"
             | "map_three_routes_last"
@@ -44,6 +76,22 @@ impl Game {
                     self.data.missions.insert(mission.id.clone(), mission);
                 }
                 self.session.select_mission("muddy_road");
+                self.session.open_map();
+            }
+            "map_late" => {
+                for mission in self.data.missions_ordered() {
+                    self.session.campaign.records.insert(
+                        mission.id.clone(),
+                        MissionRecord {
+                            best_stars: 3,
+                            best_score: 540,
+                            best_reward: 150,
+                            completions: 1,
+                        },
+                    );
+                }
+                self.session.campaign.refresh_campaign_rank();
+                self.session.select_mission("kings_end");
                 self.session.open_map();
             }
             "map" => {
@@ -83,7 +131,13 @@ impl Game {
                 self.session.open_loadout();
             }
             "upgrades" => self.session.open_upgrades(),
-            "carriages" => self.session.open_carriages(),
+            "carriages" | "confirm_chassis" => {
+                self.session.open_carriages();
+                if scene == "confirm_chassis" {
+                    self.session.campaign.gold = 400;
+                    self.session.request_buy_chassis(&self.data, "heavy_wagon");
+                }
+            }
             "guards" => {
                 // Seed an injured guard so the infirmary UI is visible.
                 self.session
@@ -109,6 +163,16 @@ impl Game {
                 self.session.open_codex();
                 self.session.set_codex_tab(CodexTab::Hazards);
             }
+            "cosmetics" => self.session.open_cosmetics(),
+            "pause" | "mission_settings" => {
+                self.seed_capture_mission("bandit_bend", 0);
+                if scene == "pause" {
+                    menu::open();
+                } else {
+                    self.session.open_settings();
+                }
+            }
+            "shared_settings" => menu::open_settings(),
             "credits" => self.session.open_credits(),
             "recovery" => {
                 self.startup_error = Some(
@@ -149,7 +213,10 @@ impl Game {
                 });
                 self.session.screen = Screen::Results;
             }
-            "demo_end" => {
+            "demo_end" | "confirm_replay" => {
+                if scene == "confirm_replay" {
+                    self.session.pending_confirm = Some(ConfirmPrompt::ReplayDemo);
+                }
                 self.session.screen = Screen::DemoEnd;
             }
             "bandit_gameplay" => self.seed_capture_mission("bandit_bend", 0),
@@ -161,7 +228,7 @@ impl Game {
                 self.session.return_title();
                 self.session.pending_confirm = Some(ConfirmPrompt::NewCampaign);
             }
-            "journey" => {
+            "journey" | "confirm_abandon" | "journey_loss" => {
                 // Seed a mid-run expedition hub with a bespoke branch to choose.
                 let journey = Journey {
                     last_reward: 66,
@@ -173,6 +240,14 @@ impl Game {
                     pending_legs: Some(legs),
                     ..journey
                 });
+                if scene == "confirm_abandon" {
+                    self.session.request_abandon_expedition();
+                } else if scene == "journey_loss" {
+                    if let Some(journey) = self.session.journey.as_mut() {
+                        journey.alive = false;
+                        journey.payout = journey.banked_gold / 2;
+                    }
+                }
                 self.session.screen = Screen::Journey;
             }
             "journey_reward" => {
