@@ -44,6 +44,7 @@ impl Game {
                     self.notifications.warning("No saved campaign");
                 }
             }
+            UiAction::BrowseRoutes(page) => self.session.route_page = Some(*page),
             UiAction::OpenMap => self.session.open_map(),
             UiAction::OpenLoadout => self.session.open_loadout(),
             UiAction::OpenShop => self.session.open_shop(),

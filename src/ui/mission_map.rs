@@ -2,10 +2,10 @@
 
 use super::mission_map_art::{
     draw_cargo_icon, draw_mini_icon, draw_mission_status, draw_mission_thumbnail, draw_reward,
-    draw_route_icon, draw_star, draw_type_badge,
+    draw_route_icon, draw_type_badge,
 };
 use super::upgrade_visuals::{draw_panel_with_fill, GOLD as UI_GOLD, GOLD_SOFT, INK, MUTED};
-use super::widgets::{draw_menu_backdrop, draw_top_nav};
+use super::widgets::{draw_menu_backdrop, draw_top_nav, virtual_button};
 use super::{UiAction, UiContext, LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use crate::data::{MissionDef, RouteChoiceDef};
 use macroquad::prelude::*;
@@ -25,14 +25,59 @@ pub(super) fn draw_mission_map(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut V
             campaign.is_mission_unlocked(mission) || campaign.is_mission_near_unlock(mission)
         })
         .collect();
-    for (index, mission) in visible.iter().enumerate() {
+    const PAGE_SIZE: usize = 8;
+    let pages = visible.len().div_ceil(PAGE_SIZE);
+    let selected_index = visible
+        .iter()
+        .position(|m| m.id == campaign.selected_mission_id)
+        .unwrap_or(0);
+    let page = ctx
+        .session
+        .route_page
+        .unwrap_or(selected_index / PAGE_SIZE)
+        .min(pages.saturating_sub(1));
+    if pages > 1 {
+        if virtual_button(
+            Rect::new(448.0, 374.0, 124.0, 42.0),
+            "Previous",
+            page > 0,
+            ButtonTone::Secondary,
+            mouse,
+        ) {
+            actions.push(UiAction::BrowseRoutes(page - 1));
+        }
+        draw_text_centered_in_box(
+            &format!("{} / {pages}", page + 1),
+            584.0,
+            374.0,
+            112.0,
+            42.0,
+            18.0,
+            INK,
+        );
+        if virtual_button(
+            Rect::new(708.0, 374.0, 124.0, 42.0),
+            "Next",
+            page + 1 < pages,
+            ButtonTone::Secondary,
+            mouse,
+        ) {
+            actions.push(UiAction::BrowseRoutes(page + 1));
+        }
+    }
+    for (index, mission) in visible
+        .iter()
+        .skip(page * PAGE_SIZE)
+        .take(PAGE_SIZE)
+        .enumerate()
+    {
         let col = index % 4;
         let row = index / 4;
         let rect = Rect::new(
             50.0 + col as f32 * 296.0,
-            124.0 + row as f32 * 106.0,
+            114.0 + row as f32 * 126.0,
             280.0,
-            92.0,
+            112.0,
         );
         if campaign.is_mission_unlocked(mission) {
             if draw_mission_card(ctx, mission, rect, mouse) {
@@ -68,68 +113,39 @@ fn draw_mission_card(ctx: &UiContext<'_>, mission: &MissionDef, rect: Rect, mous
     draw_panel_with_fill(rect, fill, selected);
 
     if selected {
-        draw_selected_tab(rect);
+        draw_rectangle(rect.x, rect.y + 4.0, 3.0, rect.h - 8.0, UI_GOLD);
     }
-
     draw_mission_thumbnail(
         ctx.assets,
-        Rect::new(rect.x + 13.0, rect.y + 12.0, 66.0, 68.0),
+        Rect::new(rect.x + 12.0, rect.y + 12.0, 82.0, 88.0),
         mission,
     );
+    let x = rect.x + 108.0;
     draw_text_block(
         &mission.name,
-        rect.x + 94.0,
-        rect.y + 17.0,
-        rect.w - 176.0,
-        32.0,
-        18.0,
-        2.0,
+        x,
+        rect.y + 14.0,
+        rect.w - 120.0,
+        43.0,
+        22.0,
+        1.0,
         INK,
     );
-    draw_ui_text_ex(
+    draw_text_block(
         &mission.route,
-        rect.x + 94.0,
-        rect.y + 55.0,
-        TextStyle::new(15.0, Color::new(0.58, 0.82, 0.36, 1.0)).params(),
-    );
-    draw_type_badge(
-        Rect::new(rect.right() - 80.0, rect.y + 17.0, 62.0, 26.0),
-        &mission.mission_type,
-    );
-    draw_line(
-        rect.x + 94.0,
-        rect.y + 66.0,
-        rect.right() - 16.0,
-        rect.y + 66.0,
+        x,
+        rect.y + 57.0,
+        rect.w - 120.0,
+        23.0,
+        15.0,
         1.0,
-        Color::new(0.55, 0.40, 0.18, 0.36),
+        MUTED,
     );
     draw_reward(
-        vec2(rect.x + 98.0, rect.bottom() - 17.0),
+        vec2(x + 5.0, rect.y + 96.0),
         effective_reward(ctx, mission),
-        14.0,
+        15.0,
     );
-    draw_mission_status(
-        Rect::new(rect.right() - 100.0, rect.bottom() - 30.0, 84.0, 22.0),
-        unlocked,
-        &campaign.mission_unlock_label(mission),
-    );
-
-    if !unlocked {
-        draw_rectangle(
-            rect.x,
-            rect.y,
-            rect.w,
-            rect.h,
-            Color::new(0.0, 0.0, 0.0, 0.44),
-        );
-        draw_mission_status(
-            Rect::new(rect.right() - 108.0, rect.bottom() - 30.0, 92.0, 22.0),
-            false,
-            &campaign.mission_unlock_label(mission),
-        );
-    }
-
     hovered && is_mouse_button_released(MouseButton::Left)
 }
 
@@ -140,39 +156,26 @@ fn draw_teaser_card(ctx: &UiContext<'_>, mission: &MissionDef, rect: Rect) {
     draw_panel_with_fill(thumb, Color::new(0.060, 0.070, 0.060, 0.96), false);
     draw_text_centered_in_box("?", thumb.x, thumb.y, thumb.w, thumb.h, 40.0, MUTED);
 
-    draw_ui_text_ex(
-        "Undiscovered Route",
+    draw_text_block(
+        "Undiscovered route",
         rect.x + 94.0,
-        rect.y + 34.0,
-        TextStyle::new(17.0, MUTED).params(),
+        rect.y + 16.0,
+        rect.w - 110.0,
+        42.0,
+        19.0,
+        2.0,
+        MUTED,
     );
-    draw_ui_text_ex(
-        "Locked",
-        rect.x + 94.0,
-        rect.y + 55.0,
-        TextStyle::new(14.0, Color::new(0.58, 0.50, 0.30, 1.0)).params(),
-    );
-    draw_line(
-        rect.x + 94.0,
-        rect.y + 66.0,
-        rect.right() - 16.0,
-        rect.y + 66.0,
-        1.0,
-        Color::new(0.55, 0.40, 0.18, 0.36),
-    );
-    draw_mission_status(
-        Rect::new(rect.right() - 108.0, rect.bottom() - 30.0, 92.0, 22.0),
-        false,
+    draw_text_block(
         &ctx.session.campaign.mission_unlock_label(mission),
+        rect.x + 94.0,
+        rect.y + 62.0,
+        rect.w - 110.0,
+        42.0,
+        15.0,
+        2.0,
+        UI_GOLD,
     );
-}
-
-fn draw_selected_tab(rect: Rect) {
-    let x = rect.x - 23.0;
-    let y = rect.y + 28.0;
-    draw_rectangle(x, y - 17.0, 22.0, 34.0, Color::new(0.10, 0.12, 0.07, 0.95));
-    draw_rectangle_lines(x, y - 17.0, 22.0, 34.0, 1.0, UI_GOLD);
-    draw_star(vec2(x + 11.0, y), 9.0, UI_GOLD);
 }
 
 fn draw_selected_route(
@@ -292,11 +295,15 @@ fn draw_route_detail_text(ctx: &UiContext<'_>, mission: &MissionDef, rect: Rect)
         Rect::new(rect.x, rect.y + 37.0, 74.0, 23.0),
         &mission.mission_type,
     );
-    draw_ui_text_ex(
+    draw_text_block(
         &route_label,
-        rect.x + 88.0,
-        rect.y + 55.0,
-        TextStyle::new(12.0, Color::new(0.58, 0.82, 0.36, 1.0)).params(),
+        rect.x + 84.0,
+        rect.y + 37.0,
+        rect.w - 84.0,
+        32.0,
+        13.0,
+        1.0,
+        MUTED,
     );
     draw_ui_text_ex(
         &mission.cargo,
@@ -360,6 +367,24 @@ fn draw_route_choices(
     mouse: Vec2,
     actions: &mut Vec<UiAction>,
 ) {
+    if mission.route_choices.is_empty() {
+        draw_text_block(
+            &mission.route,
+            rect.x + 8.0,
+            rect.y + 26.0,
+            rect.w - 16.0,
+            54.0,
+            22.0,
+            2.0,
+            INK,
+        );
+        draw_route_stats(
+            ctx,
+            mission,
+            Rect::new(rect.x + 4.0, rect.y + 100.0, rect.w - 8.0, 42.0),
+        );
+        return;
+    }
     let selected_id = ctx.session.campaign.selected_route_choice_id(mission);
     let selected_index = mission
         .route_choices
@@ -611,24 +636,14 @@ fn prepare_loadout_button(rect: Rect, enabled: bool, mouse: Vec2) -> bool {
         },
         enabled,
     );
-    draw_route_icon(vec2(rect.x + rect.w * 0.5, rect.y + 12.0), enabled);
     draw_text_centered_in_box(
         "Prepare Loadout",
-        rect.x + 10.0,
-        rect.y + 28.0,
-        rect.w - 20.0,
-        24.0,
-        14.0,
-        if enabled { INK } else { MUTED },
-    );
-    draw_text_centered_in_box(
-        "Start Route",
-        rect.x + 18.0,
-        rect.y + 54.0,
-        rect.w - 36.0,
+        rect.x + 8.0,
+        rect.y,
+        rect.w - 16.0,
+        rect.h,
         18.0,
-        12.0,
-        if enabled { UI_GOLD } else { MUTED },
+        if enabled { INK } else { MUTED },
     );
     hovered && is_mouse_button_released(MouseButton::Left)
 }
@@ -661,6 +676,10 @@ fn effective_mixes(ctx: &UiContext<'_>, mission: &MissionDef) -> (Vec<String>, V
         enemies.extend(choice.enemy_add.iter().cloned());
         hazards.extend(choice.hazard_add.iter().cloned());
     }
+    let mut seen = std::collections::HashSet::new();
+    enemies.retain(|id| seen.insert(id.clone()));
+    seen.clear();
+    hazards.retain(|id| seen.insert(id.clone()));
     (compact_mix(enemies, 4), compact_mix(hazards, 4))
 }
 

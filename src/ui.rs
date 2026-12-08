@@ -73,6 +73,7 @@ pub enum UiAction {
     PauseGame,
     ResumeGame,
     SelectMission(String),
+    BrowseRoutes(usize),
     SelectRouteChoice(String),
     SelectGuard(String),
     AssignGuardSlot(usize, String),
@@ -373,7 +374,7 @@ fn draw_codex(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
     use crate::state::{CodexTab, EnemyKind, GuardKind, HazardKind};
     draw_menu_backdrop(ctx.assets);
 
-    let panel = Rect::new(150.0, 40.0, 980.0, 656.0);
+    let panel = Rect::new(44.0, 24.0, 1192.0, 672.0);
     draw_panel(panel, true);
     draw_section_label(
         "Field Guide",
@@ -411,9 +412,7 @@ fn draw_codex(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
     }
 
     let content_top = panel.y + 108.0;
-    // Row height accommodates the longest tab (7 threats) without overflowing
-    // the panel footer.
-    let row_h = 68.0;
+    let row_h = 84.0;
     match tab {
         CodexTab::Threats => {
             for (index, kind) in EnemyKind::all().into_iter().enumerate() {
@@ -476,32 +475,33 @@ fn draw_codex(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
 }
 
 fn codex_row_rect(panel: Rect, top: f32, row_h: f32, index: usize) -> Rect {
+    let width = (panel.w - 84.0) * 0.5;
     Rect::new(
-        panel.x + 34.0,
-        top + index as f32 * row_h,
-        panel.w - 68.0,
-        row_h - 10.0,
+        panel.x + 34.0 + (index % 2) as f32 * (width + 16.0),
+        top + (index / 2) as f32 * row_h,
+        width,
+        row_h - 6.0,
     )
 }
 
 fn draw_codex_row_text(row: Rect, label: &str, tag: &str, description: &str) {
-    draw_ui_text_ex(
-        label,
-        row.x + 110.0,
-        row.y + 28.0,
-        TextStyle::new(21.0, INK).params(),
-    );
-    draw_badge(
-        Rect::new(row.x + 110.0, row.y + 40.0, 168.0, 24.0),
+    let x = row.x + 90.0;
+    draw_ui_text_ex(label, x, row.y + 25.0, TextStyle::new(21.0, INK).params());
+    draw_text_right(
         tag,
-        Color::new(0.16, 0.13, 0.08, 1.0),
-        UI_GOLD,
+        row.right() - 16.0,
+        row.y + 24.0,
+        TextStyle::new(15.0, UI_GOLD),
     );
-    draw_ui_text_ex(
+    draw_text_block(
         description,
-        row.x + 300.0,
-        row.y + 44.0,
-        TextStyle::new(15.0, MUTED).params(),
+        x,
+        row.y + 32.0,
+        row.w - 106.0,
+        40.0,
+        16.0,
+        2.0,
+        MUTED,
     );
 }
 

@@ -11,6 +11,7 @@ use crate::data::{GameConfig, GameData, UpgradeDef};
 pub struct GameSession {
     pub campaign: CampaignState,
     pub screen: Screen,
+    pub route_page: Option<usize>,
     pub mission: Option<MissionRun>,
     pub result: Option<MissionReport>,
     /// Active roguelite expedition, if one is in progress (session-only).
@@ -26,6 +27,7 @@ impl GameSession {
         Self {
             campaign: CampaignState::new(config, first_mission_id),
             screen: Screen::Title,
+            route_page: None,
             mission: None,
             result: None,
             journey: None,
@@ -41,6 +43,7 @@ impl GameSession {
         Self {
             campaign,
             screen: Screen::MissionMap,
+            route_page: None,
             mission: None,
             result: None,
             journey: None,
@@ -109,6 +112,7 @@ impl GameSession {
     }
 
     pub fn open_map(&mut self) {
+        self.route_page = None;
         self.screen = Screen::MissionMap;
         self.mission = None;
     }

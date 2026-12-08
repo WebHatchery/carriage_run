@@ -149,20 +149,6 @@ pub(super) fn draw_mini_icon(assets: &AssetManager, pos: Vec2, value: &str, haza
     }
 }
 
-pub(super) fn draw_star(pos: Vec2, radius: f32, color: Color) {
-    for i in 0..5 {
-        let angle = -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::TAU / 5.0;
-        draw_line(
-            pos.x,
-            pos.y,
-            pos.x + angle.cos() * radius,
-            pos.y + angle.sin() * radius,
-            2.0,
-            color,
-        );
-    }
-}
-
 fn thumbnail_background(mission_type: &str) -> Color {
     match mission_type {
         "time_delivery" => Color::new(0.14, 0.105, 0.060, 1.0),
