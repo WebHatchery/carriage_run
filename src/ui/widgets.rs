@@ -1,11 +1,12 @@
 //! Shared UI widgets and menu backdrop drawing.
 
 use super::upgrade_visuals::{
-    draw_crest, draw_panel_with_fill, draw_stat_icon, draw_upgrade_backdrop, footer_button,
-    nav_tile, GOLD as UI_GOLD, GOLD_SOFT, INK, MUTED, PANEL, PANEL_ALT,
+    draw_crest, draw_panel_with_fill, GOLD as UI_GOLD, INK, MUTED, PANEL, PANEL_ALT,
 };
 use super::{UiAction, UiContext, LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use crate::state::Screen;
 use macroquad::prelude::*;
+use macroquad_toolkit::assets::AssetManager;
 use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::draw_ui_text_ex;
 
@@ -15,141 +16,126 @@ pub(super) fn draw_top_nav(
     mouse: Vec2,
     actions: &mut Vec<UiAction>,
 ) {
-    let rect = Rect::new(18.0, 14.0, LOGICAL_WIDTH - 36.0, 86.0);
-    draw_panel_with_fill(rect, Color::new(0.032, 0.042, 0.037, 0.98), false);
+    let screen = ctx.session.screen;
+    let campaign = &ctx.session.campaign;
+    draw_rectangle(
+        0.0,
+        0.0,
+        LOGICAL_WIDTH,
+        88.0,
+        Color::new(0.045, 0.076, 0.067, 0.98),
+    );
     draw_line(
-        rect.x + 24.0,
-        rect.bottom() - 8.0,
-        rect.right() - 24.0,
-        rect.bottom() - 8.0,
+        36.0,
+        87.0,
+        LOGICAL_WIDTH - 36.0,
+        87.0,
         1.0,
-        GOLD_SOFT,
+        with_alpha(UI_GOLD, 0.4),
     );
-    draw_crest(Rect::new(rect.x + 20.0, rect.y + 10.0, 70.0, 66.0));
-    draw_ui_text_ex(
-        title,
-        rect.x + 108.0,
-        rect.y + 52.0,
-        TextStyle::new(32.0, INK).params(),
+    draw_crest(Rect::new(42.0, 16.0, 56.0, 56.0));
+    draw_ui_text_ex(title, 115.0, 48.0, TextStyle::new(32.0, INK).params());
+    let detail = if screen == Screen::MissionMap {
+        let records = campaign
+            .records
+            .values()
+            .filter(|record| record.completions > 0);
+        let (cleared, stars) = records.fold((0, 0u32), |(n, stars), r| {
+            (n + 1, stars + u32::from(r.best_stars))
+        });
+        format!(
+            "{cleared}/{} cleared  ·  {stars} stars",
+            ctx.data.missions_ordered().len()
+        )
+    } else {
+        format!("Campaign rank {}", campaign.campaign_rank)
+    };
+    draw_ui_text_ex(&detail, 116.0, 70.0, TextStyle::new(15.0, MUTED).params());
+    draw_text_right(
+        &format!("{} gold", campaign.gold),
+        513.0,
+        52.0,
+        TextStyle::new(22.0, UI_GOLD),
     );
-
-    draw_header_stat(
-        Rect::new(rect.x + 286.0, rect.y + 28.0, 116.0, 42.0),
-        "Gold",
-        &format!("Gold {}", ctx.session.campaign.gold),
-        "gold",
-    );
-    draw_header_stat(
-        Rect::new(rect.x + 418.0, rect.y + 28.0, 136.0, 42.0),
-        "Rank",
-        &format!("Campaign R{}", ctx.session.campaign.campaign_rank),
-        "level",
-    );
-
-    if footer_button(
-        Rect::new(rect.x + 570.0, rect.y + 34.0, 54.0, 28.0),
-        "Save",
-        mouse,
-    ) {
-        actions.push(UiAction::Save);
-    }
-    if Rect::new(rect.x + 570.0, rect.y + 34.0, 54.0, 28.0).contains_point(mouse) {
-        ctx.tooltip.borrow_mut().hover(
-            "nav-save",
-            "Write a recovery-safe save to the active slot",
-            vec2(rect.x + 570.0, rect.bottom()),
-            macroquad::time::get_time(),
-        );
-    }
-    if footer_button(
-        Rect::new(rect.x + 632.0, rect.y + 34.0, 54.0, 28.0),
-        "Load",
-        mouse,
-    ) && ctx.save_exists
-    {
-        actions.push(UiAction::Load);
-    }
-    if Rect::new(rect.x + 632.0, rect.y + 34.0, 54.0, 28.0).contains_point(mouse) {
-        ctx.tooltip.borrow_mut().hover(
-            "nav-load",
-            "Load the active slot and migrate older versions",
-            vec2(rect.x + 632.0, rect.bottom()),
-            macroquad::time::get_time(),
-        );
-    }
-    if footer_button(
-        Rect::new(rect.x + 694.0, rect.y + 34.0, 54.0, 28.0),
-        "Title",
-        mouse,
-    ) {
-        actions.push(UiAction::ReturnTitle);
-    }
-
-    let active = active_nav_id(title);
     let nav = [
-        ("Map", "map", UiAction::OpenMap, active == "map"),
-        ("Shop", "shop", UiAction::OpenShop, active == "shop"),
-        ("Guards", "guards", UiAction::OpenGuards, active == "guards"),
+        (
+            "Routes",
+            UiAction::OpenMap,
+            matches!(screen, Screen::MissionMap | Screen::Loadout),
+        ),
+        (
+            "Shop",
+            UiAction::OpenShop,
+            matches!(screen, Screen::Shop | Screen::Carriages | Screen::Cosmetics),
+        ),
+        ("Guards", UiAction::OpenGuards, screen == Screen::Guards),
         (
             "Upgrades",
-            "up",
             UiAction::OpenUpgrades,
-            active == "upgrades",
+            screen == Screen::Upgrades,
         ),
         (
             "Options",
-            "settings",
             UiAction::OpenSettings,
-            active == "settings",
+            screen == Screen::Settings,
         ),
     ];
-    let mut x = rect.right() - 496.0;
-    for (label, icon, action, active) in nav {
-        if nav_tile(
-            Rect::new(x, rect.y + 6.0, 82.0, 76.0),
+    for (i, (label, action, active)) in nav.into_iter().enumerate() {
+        let tab = Rect::new(570.0 + i as f32 * 135.0, 16.0, 124.0, 56.0);
+        let hovered = tab.contains_point(mouse);
+        if active || hovered {
+            draw_rectangle(
+                tab.x,
+                tab.y,
+                tab.w,
+                tab.h,
+                with_alpha(MUTED, if active { 0.13 } else { 0.07 }),
+            );
+        }
+        if active {
+            draw_rectangle(tab.x, tab.bottom() - 3.0, tab.w, 3.0, UI_GOLD);
+        }
+        draw_text_centered_in_box(
             label,
-            icon,
-            active,
-            mouse,
-        ) {
+            tab.x,
+            tab.y,
+            tab.w,
+            tab.h,
+            19.0,
+            if active { INK } else { MUTED },
+        );
+        if hovered && is_mouse_button_released(MouseButton::Left) {
             actions.push(action);
         }
-        x += 92.0;
     }
 }
 
-fn active_nav_id(title: &str) -> &'static str {
-    match title {
-        "Hire Shop" => "shop",
-        "Guard Roster" => "guards",
-        "Options" => "settings",
-        "Mission Loadout" | "Routes" => "map",
-        _ => "",
-    }
-}
-
-fn draw_header_stat(rect: Rect, label: &str, value: &str, icon: &str) {
-    draw_panel_with_fill(rect, Color::new(0.040, 0.050, 0.045, 0.84), false);
-    draw_stat_icon(icon, vec2(rect.x + 20.0, rect.y + 22.0));
-    draw_ui_text_ex(
-        label,
-        rect.x + 42.0,
-        rect.y + 17.0,
-        TextStyle::new(11.0, UI_GOLD).params(),
-    );
-    draw_ui_text_ex(
-        value,
-        rect.x + 42.0,
-        rect.y + 34.0,
-        TextStyle::new(13.0, INK).params(),
-    );
-}
-
-pub(super) fn draw_menu_backdrop(scroll: f32) {
-    draw_upgrade_backdrop();
-    for i in 0..10 {
-        let y = ((i as f32 * 94.0 + scroll) % (LOGICAL_HEIGHT + 70.0)) - 50.0;
-        draw_rectangle(895.0, y, 8.0, 42.0, Color::new(0.80, 0.64, 0.34, 0.30));
+pub(super) fn draw_menu_backdrop(assets: &AssetManager) {
+    let base = Color::new(0.039, 0.068, 0.058, 1.0);
+    draw_rectangle(0.0, 0.0, LOGICAL_WIDTH, LOGICAL_HEIGHT, base);
+    if let Some(art) = assets.get_texture("title_screen") {
+        // The lower part of the title painting holds the convoy, below the lettering.
+        let height = art.height() * 0.57;
+        let width = height * LOGICAL_WIDTH / LOGICAL_HEIGHT;
+        let source = Rect::new(art.width() - width, art.height() - height, width, height);
+        draw_texture_ex(
+            art,
+            0.0,
+            0.0,
+            WHITE,
+            DrawTextureParams {
+                source: Some(source),
+                dest_size: Some(vec2(LOGICAL_WIDTH, LOGICAL_HEIGHT)),
+                ..Default::default()
+            },
+        );
+        draw_rectangle(
+            0.0,
+            0.0,
+            LOGICAL_WIDTH,
+            LOGICAL_HEIGHT,
+            with_alpha(base, 0.84),
+        );
     }
 }
 
@@ -170,16 +156,16 @@ pub(super) fn virtual_button(
         style.pressed
     } else if hovered {
         match tone {
-            ButtonTone::Positive => Color::new(0.08, 0.25, 0.13, 0.98),
+            ButtonTone::Positive => Color::new(0.17, 0.37, 0.27, 1.0),
             ButtonTone::Primary => Color::new(0.12, 0.16, 0.12, 0.98),
             ButtonTone::Muted => Color::new(0.11, 0.10, 0.09, 0.98),
             ButtonTone::Danger => Color::new(0.34, 0.10, 0.09, 0.98),
             _ => Color::new(PANEL_ALT.r + 0.03, PANEL_ALT.g + 0.03, PANEL_ALT.b, 0.98),
         }
     } else if matches!(tone, ButtonTone::Positive) {
-        Color::new(0.06, 0.18, 0.10, 0.96)
+        Color::new(0.12, 0.29, 0.21, 1.0)
     } else if matches!(tone, ButtonTone::Primary) {
-        Color::new(0.08, 0.12, 0.10, 0.96)
+        Color::new(0.12, 0.19, 0.16, 1.0)
     } else if matches!(tone, ButtonTone::Danger) {
         Color::new(0.26, 0.08, 0.07, 0.96)
     } else {

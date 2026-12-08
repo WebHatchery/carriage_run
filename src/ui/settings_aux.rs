@@ -19,11 +19,28 @@ pub(super) fn draw_settings_aux(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut 
     } else {
         draw_save_slots(ctx, mouse, actions);
     }
+    for (index, (label, action, enabled)) in [
+        ("Save", UiAction::Save, true),
+        ("Load", UiAction::Load, ctx.save_exists),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if virtual_button(
+            Rect::new(990.0 + index as f32 * 116.0, 156.0, 100.0, 34.0),
+            label,
+            enabled,
+            ButtonTone::Secondary,
+            mouse,
+        ) {
+            actions.push(action);
+        }
+    }
     draw_runtime_preferences(ctx, mouse, actions);
 }
 
 fn draw_demo_save_notice() {
-    let panel = Rect::new(640.0, 122.0, 600.0, 248.0);
+    let panel = Rect::new(640.0, 112.0, 600.0, 258.0);
     draw_panel(panel, true);
     draw_section_label("Demo Save", panel.x + 18.0, panel.y + 22.0, panel.w - 36.0);
     draw_text_block(
@@ -45,7 +62,7 @@ fn draw_demo_save_notice() {
 }
 
 fn draw_save_slots(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    let panel = Rect::new(640.0, 122.0, 600.0, 248.0);
+    let panel = Rect::new(640.0, 112.0, 600.0, 258.0);
     draw_panel(panel, true);
     draw_section_label("Save Slots", panel.x + 18.0, panel.y + 22.0, panel.w - 36.0);
     draw_ui_text_ex(

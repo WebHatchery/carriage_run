@@ -6,8 +6,8 @@ use super::{UiAction, UiContext};
 use macroquad::prelude::*;
 use macroquad_toolkit::prelude::*;
 
-pub(super) fn draw_demo_end(_ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    draw_menu_backdrop(118.0);
+pub(super) fn draw_demo_end(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
+    draw_menu_backdrop(ctx.assets);
     let panel = Rect::new(292.0, 76.0, 696.0, 568.0);
     draw_panel(panel, true);
 

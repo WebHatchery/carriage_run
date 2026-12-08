@@ -27,6 +27,16 @@ prisoners, and carry the campaign into its final acts.
 - English, German, and French localization with fallback diagnostics, bundled
   font fallbacks, layout checks, generated audio, and page-focus mute support.
 
+## Screen layout
+
+The desktop composition targets 1920×1080 on a 1280×720 logical canvas.
+Camp screens share a navigation strip. The selected route, guard or wagon
+gets the detail space, with costs and requirements beside its action. On
+the road, the carriage stays in view between the condition meters and the
+driving controls. Expedition choices and their consequences stay together.
+The Field Guide holds longer descriptions. Paging and navigation use visible
+buttons that work with a pointer or touch.
+
 ## Run
 
 ```powershell

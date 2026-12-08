@@ -10,7 +10,7 @@ use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::draw_ui_text_ex;
 
 pub(super) fn draw_cosmetics(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    draw_menu_backdrop(86.0);
+    draw_menu_backdrop(ctx.assets);
     draw_top_nav(ctx, "Paintshop", mouse, actions);
     let panel = Rect::new(84.0, 122.0, 1112.0, 536.0);
     draw_panel(panel, true);

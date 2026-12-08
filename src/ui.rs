@@ -126,7 +126,6 @@ pub struct UiContext<'a> {
     pub session: &'a crate::state::GameSession,
     pub assets: &'a AssetManager,
     pub save_exists: bool,
-    pub loaded_assets: usize,
     pub ui: &'a VirtualUi,
     pub settings: &'a RuntimeSettings,
     pub localization: &'a Localizer,
@@ -215,8 +214,8 @@ const RECOVERY_EXIT_LABEL: &str = "Exit Game";
 const RECOVERY_INSTRUCTION: &str =
     "The roadbook could not be opened. Your existing save was left untouched. Tap EXIT GAME, verify the installed data, then relaunch.";
 
-pub fn draw_recovery_screen(error: &str, mouse: Vec2) -> bool {
-    draw_menu_backdrop(0.0);
+pub fn draw_recovery_screen(assets: &AssetManager, error: &str, mouse: Vec2) -> bool {
+    draw_menu_backdrop(assets);
     let panel = Rect::new(210.0, 100.0, 860.0, 520.0);
     draw_panel(panel, true);
     draw_section_label(
@@ -278,7 +277,7 @@ fn draw_title(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
         );
     }
     if !using_title_art {
-        draw_menu_backdrop(0.0);
+        draw_menu_backdrop(ctx.assets);
         draw_crest(Rect::new(62.0, 42.0, 112.0, 106.0));
         draw_ui_text_ex(
             &ctx.data.config.display_name,
@@ -296,19 +295,12 @@ fn draw_title(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
     }
 
     let panel = if using_title_art {
-        Rect::new(72.0, 300.0, 366.0, 404.0)
+        Rect::new(72.0, 364.0, 366.0, 320.0)
     } else {
-        Rect::new(86.0, 236.0, 390.0, 420.0)
+        Rect::new(86.0, 275.0, 390.0, 320.0)
     };
     draw_panel(panel, true);
-    draw_section_label(
-        &ctx.localization.display("menu.main_menu"),
-        panel.x + 26.0,
-        panel.y + 24.0,
-        panel.w - 52.0,
-    );
-
-    let mut y = panel.y + 58.0;
+    let mut y = panel.y + 26.0;
     if virtual_button(
         Rect::new(panel.x + 26.0, y, panel.w - 52.0, 44.0),
         &ctx.localization.display("menu.new_campaign"),
@@ -327,16 +319,6 @@ fn draw_title(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
         mouse,
     ) {
         actions.push(UiAction::ContinueCampaign);
-    }
-    y += 54.0;
-    if virtual_button(
-        Rect::new(panel.x + 26.0, y, panel.w - 52.0, 42.0),
-        &ctx.localization.display("menu.load_game"),
-        ctx.save_exists,
-        ButtonTone::Secondary,
-        mouse,
-    ) {
-        actions.push(UiAction::Load);
     }
     y += 54.0;
     if virtual_button(
@@ -382,7 +364,6 @@ fn draw_title(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
     ) {
         actions.push(UiAction::ExitGame);
     }
-    let _ = ctx.loaded_assets;
 }
 
 /// Field guide / bestiary: a static reference of road threats and the player's
@@ -390,7 +371,7 @@ fn draw_title(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
 /// procedural sprites so players learn to recognise both.
 fn draw_codex(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
     use crate::state::{CodexTab, EnemyKind, GuardKind, HazardKind};
-    draw_menu_backdrop(96.0);
+    draw_menu_backdrop(ctx.assets);
 
     let panel = Rect::new(150.0, 40.0, 980.0, 656.0);
     draw_panel(panel, true);
@@ -575,8 +556,8 @@ fn draw_results(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
     results::draw_results(ctx, mouse, actions);
 }
 
-fn draw_credits(_ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    draw_menu_backdrop(40.0);
+fn draw_credits(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
+    draw_menu_backdrop(ctx.assets);
     let panel = Rect::new(300.0, 86.0, 680.0, 548.0);
     draw_panel(panel, true);
     draw_section_label("Credits", panel.x + 42.0, panel.y + 34.0, panel.w - 84.0);

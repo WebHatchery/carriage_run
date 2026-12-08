@@ -1,109 +1,24 @@
 //! Rich carriage upgrade screen.
 
 use super::upgrade_visuals::{
-    draw_crest, draw_equipment_icon, draw_panel, draw_panel_with_fill, draw_section_label,
-    draw_section_title, draw_stat_icon, draw_upgrade_backdrop, draw_upgrade_icon, footer_button,
-    gold_button, nav_tile, small_close, GOLD as UI_GOLD, GOLD_SOFT, INK, MUTED, PANEL_ALT,
+    draw_equipment_icon, draw_panel, draw_panel_with_fill, draw_section_label, draw_section_title,
+    draw_upgrade_icon, gold_button, small_close, GOLD as UI_GOLD, GOLD_SOFT, INK, MUTED, PANEL_ALT,
 };
-use super::widgets::{hover_tooltip, virtual_button};
+use super::widgets::{draw_menu_backdrop, draw_top_nav, hover_tooltip, virtual_button};
 use super::{UiAction, UiContext};
 use crate::data::UpgradeDef;
 use crate::state::CarriageEquipment;
-use macroquad::prelude::{
-    draw_circle, draw_circle_lines, draw_line, draw_rectangle, vec2, Color, Rect, Vec2,
-};
+use macroquad::prelude::{draw_circle, draw_circle_lines, draw_line, vec2, Color, Rect, Vec2};
 use macroquad_toolkit::prelude::{
-    draw_badge, draw_text_block, draw_text_centered_in_box, ButtonTone, RectExt, TextStyle,
+    draw_badge, draw_text_block, draw_text_centered_in_box, ButtonTone, RectExt,
 };
-use macroquad_toolkit::ui::draw_ui_text_ex;
 
 pub(super) fn draw_upgrades(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    draw_upgrade_backdrop();
-    draw_header(ctx, mouse, actions);
+    draw_menu_backdrop(ctx.assets);
+    draw_top_nav(ctx, "Carriage Upgrades", mouse, actions);
     draw_section_title("Available Upgrades", 142.0);
     draw_available_upgrades(ctx, mouse, actions);
     draw_loadout_and_owned(ctx, mouse, actions);
-    draw_footer(ctx, mouse, actions);
-}
-
-fn draw_header(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    draw_line(
-        42.0,
-        116.0,
-        1238.0,
-        116.0,
-        2.0,
-        Color::new(0.56, 0.38, 0.16, 0.62),
-    );
-    draw_crest(Rect::new(42.0, 20.0, 96.0, 92.0));
-    draw_ui_text_ex("Carriage", 166.0, 57.0, TextStyle::new(42.0, INK).params());
-    draw_ui_text_ex("Upgrades", 166.0, 96.0, TextStyle::new(42.0, INK).params());
-    draw_stats_panel(ctx, Rect::new(360.0, 26.0, 374.0, 72.0));
-    draw_nav_tiles(ctx, mouse, actions);
-}
-
-fn draw_stats_panel(ctx: &UiContext<'_>, rect: Rect) {
-    draw_panel(rect, false);
-    let campaign = &ctx.session.campaign;
-    draw_stat(
-        Rect::new(rect.x + 12.0, rect.y + 10.0, 104.0, 52.0),
-        "Gold",
-        &campaign.gold.to_string(),
-        "gold",
-    );
-    draw_stat(
-        Rect::new(rect.x + 130.0, rect.y + 10.0, 112.0, 52.0),
-        "Iron Plating",
-        &format!("Level {}", campaign.armor_level),
-        "level",
-    );
-    draw_stat(
-        Rect::new(rect.x + 256.0, rect.y + 10.0, 104.0, 52.0),
-        "Slots",
-        &format!("{}/{}", campaign.carriage_equipment_slot_count(), 4),
-        "slots",
-    );
-}
-
-fn draw_stat(rect: Rect, label: &str, value: &str, icon: &str) {
-    draw_rectangle(
-        rect.x,
-        rect.y,
-        rect.w,
-        rect.h,
-        Color::new(0.035, 0.042, 0.038, 0.76),
-    );
-    draw_stat_icon(icon, vec2(rect.x + 22.0, rect.y + 28.0));
-    draw_ui_text_ex(
-        label,
-        rect.x + 44.0,
-        rect.y + 18.0,
-        TextStyle::new(12.0, UI_GOLD).params(),
-    );
-    draw_ui_text_ex(
-        value,
-        rect.x + 44.0,
-        rect.y + 43.0,
-        TextStyle::new(19.0, INK).params(),
-    );
-}
-
-fn draw_nav_tiles(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    let nav = [
-        ("Map", "map", UiAction::OpenMap, false),
-        ("Shop", "shop", UiAction::OpenShop, false),
-        ("Guards", "guards", UiAction::OpenGuards, false),
-        ("Upgrades", "up", UiAction::OpenUpgrades, true),
-        ("Options", "settings", UiAction::OpenSettings, false),
-    ];
-    let mut x = 766.0;
-    for (label, icon, action, active) in nav {
-        if nav_tile(Rect::new(x, 22.0, 82.0, 76.0), label, icon, active, mouse) {
-            actions.push(action);
-        }
-        x += 92.0;
-    }
-    let _ = ctx.loaded_assets;
 }
 
 fn draw_available_upgrades(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
@@ -497,29 +412,6 @@ fn first_open_equipment_slot(ctx: &UiContext<'_>) -> Option<usize> {
             .get(*slot)
             .is_none()
     })
-}
-
-fn draw_footer(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    if footer_button(Rect::new(42.0, 666.0, 130.0, 36.0), "Save Game", mouse) {
-        actions.push(UiAction::Save);
-    }
-    if footer_button(Rect::new(184.0, 666.0, 130.0, 36.0), "Load Game", mouse) {
-        actions.push(UiAction::Load);
-    }
-    draw_panel(Rect::new(430.0, 664.0, 420.0, 40.0), false);
-    draw_text_centered_in_box(
-        "Upgrade your caravan. Survive the road ahead.",
-        446.0,
-        673.0,
-        388.0,
-        22.0,
-        17.0,
-        INK,
-    );
-    if footer_button(Rect::new(1024.0, 666.0, 184.0, 36.0), "Back To Camp", mouse) {
-        actions.push(UiAction::OpenMap);
-    }
-    let _ = ctx.save_exists;
 }
 
 fn equipment_for_upgrade(id: &str) -> Option<CarriageEquipment> {

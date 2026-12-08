@@ -9,7 +9,7 @@ use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::draw_ui_text_ex;
 
 pub(super) fn draw_records(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    draw_menu_backdrop(64.0);
+    draw_menu_backdrop(ctx.assets);
     let records = &ctx.session.campaign.expedition_records;
     let panel = Rect::new(300.0, 56.0, 680.0, 620.0);
     draw_panel(panel, true);

@@ -10,7 +10,7 @@ use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::draw_ui_text_ex;
 
 pub(super) fn draw_carriages(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    draw_menu_backdrop(70.0);
+    draw_menu_backdrop(ctx.assets);
     draw_top_nav(ctx, "Carriages", mouse, actions);
 
     let banner = Rect::new(82.0, 110.0, 1116.0, 108.0);

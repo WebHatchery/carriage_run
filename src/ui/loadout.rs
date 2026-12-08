@@ -11,7 +11,7 @@ use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::draw_ui_text_ex;
 
 pub(super) fn draw_loadout(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    draw_menu_backdrop(54.0);
+    draw_menu_backdrop(ctx.assets);
     draw_top_nav(ctx, "Loadout", mouse, actions);
 
     let mission = ctx

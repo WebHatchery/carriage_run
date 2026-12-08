@@ -10,7 +10,7 @@ use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::draw_ui_text_ex;
 
 pub(super) fn draw_journey(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    draw_menu_backdrop(64.0);
+    draw_menu_backdrop(ctx.assets);
     let Some(journey) = &ctx.session.journey else {
         // No active expedition (shouldn't normally happen) — offer a way out.
         let panel = Rect::new(420.0, 240.0, 440.0, 160.0);

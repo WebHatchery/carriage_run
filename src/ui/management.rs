@@ -13,7 +13,7 @@ use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::draw_ui_text_ex;
 
 pub(super) fn draw_shop(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    draw_menu_backdrop(84.0);
+    draw_menu_backdrop(ctx.assets);
     draw_top_nav(ctx, "Hire Shop", mouse, actions);
 
     let banner = Rect::new(82.0, 122.0, 1116.0, 88.0);
@@ -96,7 +96,7 @@ pub(super) fn draw_shop(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAc
 }
 
 pub(super) fn draw_guards(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    draw_menu_backdrop(104.0);
+    draw_menu_backdrop(ctx.assets);
     draw_top_nav(ctx, "Guard Roster", mouse, actions);
 
     let active = ctx
@@ -169,13 +169,13 @@ pub(super) fn draw_settings(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<
             true,
         );
     } else {
-        draw_menu_backdrop(126.0);
+        draw_menu_backdrop(ctx.assets);
         draw_top_nav(ctx, "Options", mouse, actions);
         draw_settings_panel(
             ctx,
             mouse,
             actions,
-            Rect::new(40.0, 84.0, 580.0, 600.0),
+            Rect::new(40.0, 112.0, 580.0, 572.0),
             false,
         );
         super::settings_aux::draw_settings_aux(ctx, mouse, actions);
@@ -531,13 +531,13 @@ fn draw_settings_panel(
 ) {
     draw_panel(panel, true);
     draw_ui_text_ex(
-        "Options",
+        "Gameplay",
         panel.x + 34.0,
         panel.y + 46.0,
         TextStyle::new(33.0, INK).params(),
     );
 
-    let mut y = panel.y + 90.0;
+    let mut y = panel.y + 66.0;
     let row = |y: f32| Rect::new(panel.x + 34.0, y, panel.w - 68.0, 52.0);
     draw_setting_row(
         "route_motion",
@@ -670,28 +670,22 @@ fn draw_setting_row(
     mouse: Vec2,
     actions: &mut Vec<UiAction>,
 ) {
-    draw_panel_with_fill(rect, PANEL_ALT, enabled);
+    draw_panel_with_fill(rect, PANEL_ALT, false);
     draw_ui_text_ex(
         label,
         rect.x + 18.0,
         rect.y + 36.0,
         TextStyle::new(20.0, INK).params(),
     );
-    draw_badge(
-        Rect::new(rect.right() - 182.0, rect.y + 16.0, 74.0, 26.0),
-        if enabled { "On" } else { "Off" },
-        if enabled {
-            Color::new(0.12, 0.24, 0.15, 1.0)
-        } else {
-            Color::new(0.20, 0.14, 0.12, 1.0)
-        },
-        INK,
-    );
     if virtual_button(
         Rect::new(rect.right() - 98.0, rect.y + 12.0, 78.0, 34.0),
-        "Toggle",
+        if enabled { "On" } else { "Off" },
         true,
-        ButtonTone::Secondary,
+        if enabled {
+            ButtonTone::Positive
+        } else {
+            ButtonTone::Secondary
+        },
         mouse,
     ) {
         actions.push(UiAction::ToggleSetting(id.to_owned()));

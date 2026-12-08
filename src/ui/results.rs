@@ -9,7 +9,7 @@ use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::draw_ui_text_ex;
 
 pub(super) fn draw_results(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    draw_menu_backdrop(110.0);
+    draw_menu_backdrop(ctx.assets);
     let Some(result) = &ctx.session.result else {
         mission_map::draw_mission_map(ctx, mouse, actions);
         return;

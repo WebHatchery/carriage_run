@@ -1,14 +1,11 @@
 //! Routes screen and mission selection layout.
 
 use super::mission_map_art::{
-    draw_cargo_icon, draw_meter_bar, draw_mini_icon, draw_mission_status, draw_mission_thumbnail,
-    draw_region_backdrop, draw_reward, draw_route_icon, draw_star, draw_type_badge,
+    draw_cargo_icon, draw_mini_icon, draw_mission_status, draw_mission_thumbnail, draw_reward,
+    draw_route_icon, draw_star, draw_type_badge,
 };
-use super::upgrade_visuals::{
-    draw_crest, draw_panel_with_fill, draw_stat_icon, nav_tile, GOLD as UI_GOLD, GOLD_SOFT, INK,
-    MUTED,
-};
-use super::widgets::draw_menu_backdrop;
+use super::upgrade_visuals::{draw_panel_with_fill, GOLD as UI_GOLD, GOLD_SOFT, INK, MUTED};
+use super::widgets::{draw_menu_backdrop, draw_top_nav};
 use super::{UiAction, UiContext, LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use crate::data::{MissionDef, RouteChoiceDef};
 use macroquad::prelude::*;
@@ -16,11 +13,10 @@ use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::draw_ui_text_ex;
 
 pub(super) fn draw_mission_map(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    draw_menu_backdrop(36.0);
-    draw_routes_header(ctx, mouse, actions);
+    draw_menu_backdrop(ctx.assets);
+    draw_top_nav(ctx, "Routes", mouse, actions);
 
     let missions = ctx.data.missions_ordered();
-    draw_region_backdrop(&missions);
     let campaign = &ctx.session.campaign;
     let visible: Vec<&MissionDef> = missions
         .iter()
@@ -55,113 +51,6 @@ pub(super) fn draw_mission_map(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut V
     if let Some(mission) = selected {
         draw_selected_route(ctx, mission, mouse, actions);
     }
-}
-
-fn draw_routes_header(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    draw_crest(Rect::new(34.0, 18.0, 84.0, 78.0));
-    draw_ui_text_ex("Routes", 138.0, 66.0, TextStyle::new(50.0, INK).params());
-
-    // Journey progress at a glance: routes cleared and total stars earned.
-    let campaign = &ctx.session.campaign;
-    let missions = ctx.data.missions_ordered();
-    let total = missions.len();
-    let cleared = missions
-        .iter()
-        .filter(|mission| campaign.is_mission_completed(&mission.id))
-        .count();
-    let stars: u32 = missions
-        .iter()
-        .filter_map(|mission| campaign.records.get(&mission.id))
-        .map(|record| record.best_stars as u32)
-        .sum();
-    draw_ui_text_ex(
-        &format!("Cleared {cleared} / {total}"),
-        140.0,
-        90.0,
-        TextStyle::new(15.0, MUTED).params(),
-    );
-    draw_star(vec2(254.0, 84.0), 7.0, UI_GOLD);
-    draw_ui_text_ex(
-        &stars.to_string(),
-        264.0,
-        90.0,
-        TextStyle::new(15.0, INK).params(),
-    );
-
-    let gold = Rect::new(306.0, 24.0, 116.0, 62.0);
-    draw_panel_with_fill(gold, Color::new(0.040, 0.050, 0.043, 0.95), false);
-    draw_stat_icon("gold", vec2(gold.x + 28.0, gold.y + 34.0));
-    draw_ui_text_ex(
-        "Gold",
-        gold.x + 56.0,
-        gold.y + 22.0,
-        TextStyle::new(13.0, UI_GOLD).params(),
-    );
-    draw_ui_text_ex(
-        &ctx.session.campaign.gold.to_string(),
-        gold.x + 56.0,
-        gold.y + 48.0,
-        TextStyle::new(23.0, INK).params(),
-    );
-
-    let level = Rect::new(432.0, 24.0, 210.0, 62.0);
-    draw_panel_with_fill(level, Color::new(0.040, 0.050, 0.043, 0.95), false);
-    draw_stat_icon("level", vec2(level.x + 32.0, level.y + 33.0));
-    draw_ui_text_ex(
-        "Campaign Rank",
-        level.x + 70.0,
-        level.y + 22.0,
-        TextStyle::new(13.0, UI_GOLD).params(),
-    );
-    draw_ui_text_ex(
-        &ctx.session.campaign.campaign_rank.to_string(),
-        level.x + 30.0,
-        level.y + 44.0,
-        TextStyle::new(20.0, INK).params(),
-    );
-    let (clears, target) = rank_progress(ctx);
-    draw_meter_bar(
-        Rect::new(level.x + 74.0, level.y + 40.0, 92.0, 10.0),
-        clears as f32 / target as f32,
-        UI_GOLD,
-    );
-    draw_ui_text_ex(
-        &format!("{clears}/{target} clears"),
-        level.x + 170.0,
-        level.y + 49.0,
-        TextStyle::new(10.0, MUTED).params(),
-    );
-
-    let nav = [
-        ("Map", "map", UiAction::OpenMap, true),
-        ("Shop", "shop", UiAction::OpenShop, false),
-        ("Guards", "guards", UiAction::OpenGuards, false),
-        ("Upgrades", "up", UiAction::OpenUpgrades, false),
-        ("Options", "settings", UiAction::OpenSettings, false),
-    ];
-    let mut x = 678.0;
-    for (label, icon, action, active) in nav {
-        if nav_tile(Rect::new(x, 20.0, 94.0, 72.0), label, icon, active, mouse) {
-            actions.push(action);
-        }
-        x += 104.0;
-    }
-}
-
-fn rank_progress(ctx: &UiContext<'_>) -> (usize, usize) {
-    let completed = ctx
-        .session
-        .campaign
-        .records
-        .values()
-        .filter(|record| record.completions > 0)
-        .count();
-    let target = match ctx.session.campaign.campaign_rank {
-        1 => 1,
-        2 => 4,
-        _ => 8,
-    };
-    (completed.min(target), target)
 }
 
 fn draw_mission_card(ctx: &UiContext<'_>, mission: &MissionDef, rect: Rect, mouse: Vec2) -> bool {
