@@ -332,17 +332,21 @@ fn draw_hub(journey: &Journey, data: &GameData, mouse: Vec2, actions: &mut Vec<U
             ) {
                 actions.push(UiAction::JourneyPressOn);
             }
-            y += 46.0;
         }
     }
-    y += 8.0;
+    // Give the three hub actions one row below the route choices. Drawing and
+    // hit testing use the same separate rectangles, even with all roads shown.
+    let row = Rect::new(panel.x + 50.0, panel.bottom() - 66.0, panel.w - 100.0, 42.0);
+    let gap = 8.0;
+    let width = (row.w - 2.0 * gap) / 3.0;
+    let slot = |index: f32| Rect::new(row.x + index * (width + gap), row.y, width, row.h);
     let repair_label = if journey.carriage_health_ratio >= 0.995 {
-        "Carriage Fully Repaired".to_owned()
+        "Fully Repaired".to_owned()
     } else {
-        format!("Field Repairs ({} gold)", journey.repair_cost())
+        format!("Repair ({} gold)", journey.repair_cost())
     };
     if virtual_button(
-        Rect::new(panel.x + 50.0, y, panel.w - 100.0, 40.0),
+        slot(0.0),
         &repair_label,
         journey.can_repair(),
         ButtonTone::Primary,
@@ -350,23 +354,16 @@ fn draw_hub(journey: &Journey, data: &GameData, mouse: Vec2, actions: &mut Vec<U
     ) {
         actions.push(UiAction::JourneyRepair);
     }
-    y += 46.0;
     if virtual_button(
-        Rect::new(panel.x + 50.0, y, panel.w - 100.0, 40.0),
-        &format!("Bank {} Gold & Return", journey.banked_gold),
+        slot(1.0),
+        &format!("Bank {} & Return", journey.banked_gold),
         true,
         ButtonTone::Secondary,
         mouse,
     ) {
         actions.push(UiAction::JourneyBank);
     }
-    if virtual_button(
-        Rect::new(panel.x + 50.0, panel.bottom() - 48.0, panel.w - 100.0, 32.0),
-        "Abandon Expedition",
-        true,
-        ButtonTone::Danger,
-        mouse,
-    ) {
+    if virtual_button(slot(2.0), "Abandon", true, ButtonTone::Danger, mouse) {
         actions.push(UiAction::RequestAbandonExpedition);
     }
 }
