@@ -155,13 +155,18 @@ impl RuntimeSettings {
     pub fn apply(&self) {
         let mut display = self.display.clone();
         display.reduced_motion = self.reduced_motion;
-        display.apply_display();
+        // The shared menu owns fullscreen, including browser gesture handling.
+        display.apply_effects();
+        macroquad_toolkit::ui::set_ui_scale(display.ui_scale);
         macroquad_toolkit::ui::set_ui_text_scale(self.text_size * self.display.ui_text_scale);
     }
 
     /// Applies the saved window size while windowed; captures own their dimensions.
     pub fn apply_resolution(&self) {
-        if self.display.fullscreen || macroquad_toolkit::capture::capture_requested("CARRIAGE") {
+        if cfg!(target_arch = "wasm32")
+            || self.display.fullscreen
+            || macroquad_toolkit::capture::capture_requested("CARRIAGE")
+        {
             return;
         }
 

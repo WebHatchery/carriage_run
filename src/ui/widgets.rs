@@ -7,8 +7,8 @@ use super::{UiAction, UiContext, LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use crate::state::Screen;
 use macroquad::prelude::*;
 use macroquad_toolkit::assets::AssetManager;
+use macroquad_toolkit::notifications::{Notification, NotificationType};
 use macroquad_toolkit::prelude::*;
-use macroquad_toolkit::ui::draw_ui_text_ex;
 
 pub(super) fn draw_top_nav(
     ctx: &UiContext<'_>,
@@ -34,7 +34,15 @@ pub(super) fn draw_top_nav(
         with_alpha(UI_GOLD, 0.4),
     );
     draw_crest(Rect::new(42.0, 16.0, 56.0, 56.0));
-    draw_ui_text_ex(title, 115.0, 48.0, TextStyle::new(32.0, INK).params());
+    draw_text_block_ex(
+        title,
+        115.0,
+        13.0,
+        310.0,
+        42.0,
+        TextStyle::new(32.0, INK),
+        16.0,
+    );
     let detail = if screen == Screen::MissionMap {
         let records = campaign
             .records
@@ -50,13 +58,16 @@ pub(super) fn draw_top_nav(
     } else {
         format!("Campaign rank {}", campaign.campaign_rank)
     };
-    draw_ui_text_ex(&detail, 116.0, 70.0, TextStyle::new(15.0, MUTED).params());
+    draw_text_block(&detail, 116.0, 55.0, 210.0, 24.0, 15.0, 0.0, MUTED);
     draw_text_right(
         &format!("{} gold", campaign.gold),
-        513.0,
-        52.0,
+        544.0,
+        42.0,
         TextStyle::new(22.0, UI_GOLD),
     );
+    if let Some(notice) = ctx.notice {
+        draw_notice(notice, Rect::new(337.0, 48.0, 207.0, 33.0));
+    }
     let nav = [
         (
             "Routes",
@@ -108,6 +119,23 @@ pub(super) fn draw_top_nav(
             actions.push(action);
         }
     }
+}
+
+pub(super) fn draw_notice(notice: &Notification, rect: Rect) {
+    let color = if notice.notification_type == NotificationType::Info {
+        MUTED
+    } else {
+        notice.notification_type.color()
+    };
+    draw_text_block_ex(
+        &notice.message,
+        rect.x,
+        rect.y,
+        rect.w,
+        rect.h,
+        TextStyle::new(14.0, with_alpha(color, notice.opacity())).with_line_gap(1.0),
+        9.0,
+    );
 }
 
 pub(super) fn draw_menu_backdrop(assets: &AssetManager) {
@@ -208,7 +236,7 @@ pub(super) fn hover_tooltip(ctx: &UiContext<'_>, id: &str, text: &str, rect: Rec
         ctx.tooltip.borrow_mut().hover(
             id,
             text,
-            vec2(rect.x, rect.bottom()),
+            ctx.ui.ui_to_screen(vec2(rect.x, rect.bottom())),
             macroquad::time::get_time(),
         );
     }

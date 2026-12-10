@@ -318,11 +318,14 @@ fn draw_roster_guard_card(
         2.0,
         MUTED,
     );
-    draw_ui_text_ex(
+    draw_text_block_ex(
         &kind.stat_summary(campaign.guard_level, campaign.archer_level, stars),
         rect.x + 22.0,
-        rect.y + 106.0,
-        TextStyle::new(13.0, MUTED).params(),
+        rect.y + 91.0,
+        rect.w - 44.0,
+        24.0,
+        TextStyle::new(13.0, MUTED),
+        9.0,
     );
     if let Some(specialization) = campaign.guard_specialization(kind) {
         draw_badge(

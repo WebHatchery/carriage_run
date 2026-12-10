@@ -3,7 +3,7 @@
 
 use super::upgrade_visuals::{draw_panel, draw_panel_with_fill, INK, MUTED, PANEL_ALT};
 use super::widgets::{draw_menu_backdrop, draw_top_nav, virtual_button};
-use super::{UiAction, UiContext};
+use super::{UiAction, UiContext, LOGICAL_WIDTH};
 use crate::data::ChassisDef;
 use macroquad::prelude::*;
 use macroquad_toolkit::prelude::*;
@@ -61,7 +61,7 @@ pub(super) fn draw_carriages(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec
     let card_w = 356.0;
     let gap = 22.0;
     let total = chassis.len() as f32 * card_w + (chassis.len().saturating_sub(1)) as f32 * gap;
-    let start_x = (1280.0 - total) * 0.5;
+    let start_x = (LOGICAL_WIDTH - total) * 0.5;
     for (index, def) in chassis.iter().enumerate() {
         let rect = Rect::new(
             start_x + index as f32 * (card_w + gap),
@@ -136,15 +136,14 @@ fn draw_chassis_card(
     y += 30.0;
     draw_stat_row(rect, y, "Hull", &hull_label(def.health_mult));
 
-    draw_text_block(
+    draw_text_block_ex(
         &def.description,
         rect.x + 22.0,
-        rect.y + 274.0,
+        rect.y + 270.0,
         rect.w - 44.0,
-        60.0,
-        14.0,
-        3.0,
-        Color::new(0.80, 0.82, 0.72, 1.0),
+        70.0,
+        TextStyle::new(14.0, MUTED).with_line_gap(2.0),
+        10.0,
     );
 
     let button = Rect::new(rect.x + 22.0, rect.bottom() - 50.0, rect.w - 44.0, 34.0);

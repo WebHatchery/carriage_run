@@ -11,7 +11,7 @@ use macroquad_toolkit::ui::draw_ui_text_ex;
 mod tests;
 
 pub(super) const STEERING_BINDING_LABEL: &str = "Steer (LEFT / RIGHT)";
-pub(super) const RECOVERY_BINDING_LABEL: &str = "Actions (REPAIR / Save / Load)";
+pub(super) const RECOVERY_BINDING_LABEL: &str = "REPAIR / Save / Load";
 
 pub(super) fn draw_settings_aux(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
     if crate::release_mode::is_demo() {
@@ -173,15 +173,23 @@ fn draw_runtime_preferences(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<
         actions,
     );
     y += 32.0;
-    cycle_row(
-        "resolution",
-        &ctx.localization.display("settings.resolution"),
-        &settings.resolution,
-        column,
-        y,
-        mouse,
-        actions,
-    );
+    let resolution_label = ctx.localization.display("settings.resolution");
+    if cfg!(target_arch = "wasm32") {
+        let (width, height) = macroquad::miniquad::window::screen_size();
+        let value = format!("{width:.0}×{height:.0}");
+        draw_runtime_label(&resolution_label, column, y, 104.0);
+        draw_text_centered_in_box(&value, column.right() - 104.0, y, 104.0, 28.0, 17.0, INK);
+    } else {
+        cycle_row(
+            "resolution",
+            &resolution_label,
+            &settings.resolution,
+            column,
+            y,
+            mouse,
+            actions,
+        );
+    }
     y += 32.0;
     cycle_row(
         "fps",
@@ -267,7 +275,7 @@ fn toggle_row(
     mouse: Vec2,
     actions: &mut Vec<UiAction>,
 ) {
-    draw_ui_text_ex(label, panel.x, y + 16.0, TextStyle::new(13.0, INK).params());
+    draw_runtime_label(label, panel, y, 76.0);
     if virtual_button(
         Rect::new(panel.right() - 76.0, y, 76.0, 28.0),
         if enabled { "On" } else { "Off" },
@@ -292,7 +300,7 @@ fn cycle_row(
     mouse: Vec2,
     actions: &mut Vec<UiAction>,
 ) {
-    draw_ui_text_ex(label, panel.x, y + 16.0, TextStyle::new(13.0, INK).params());
+    draw_runtime_label(label, panel, y, 104.0);
     if virtual_button(
         Rect::new(panel.right() - 104.0, y, 104.0, 28.0),
         value,
@@ -302,4 +310,16 @@ fn cycle_row(
     ) {
         actions.push(UiAction::CycleRuntimeSetting(id.to_owned()));
     }
+}
+
+fn draw_runtime_label(label: &str, column: Rect, y: f32, value_width: f32) {
+    draw_text_block_ex(
+        label,
+        column.x,
+        y + 1.0,
+        column.w - value_width - 10.0,
+        26.0,
+        TextStyle::new(13.0, INK),
+        9.0,
+    );
 }

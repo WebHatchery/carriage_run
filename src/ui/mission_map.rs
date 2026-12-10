@@ -131,15 +131,14 @@ fn draw_mission_card(ctx: &UiContext<'_>, mission: &MissionDef, rect: Rect, mous
         1.0,
         INK,
     );
-    draw_text_block(
+    draw_text_block_ex(
         &mission.route,
         x,
         rect.y + 57.0,
         rect.w - 120.0,
-        23.0,
-        15.0,
-        1.0,
-        MUTED,
+        20.0,
+        TextStyle::new(15.0, MUTED),
+        9.0,
     );
     draw_reward(
         vec2(x + 5.0, rect.y + 96.0),
@@ -190,13 +189,13 @@ fn draw_selected_route(
 
     draw_mission_thumbnail(
         ctx.assets,
-        Rect::new(panel.x + 30.0, panel.y + 30.0, 138.0, 170.0),
+        Rect::new(panel.x + 22.0, panel.y + 30.0, 114.0, 170.0),
         mission,
     );
     draw_route_detail_text(
         ctx,
         mission,
-        Rect::new(panel.x + 188.0, panel.y + 28.0, 246.0, 178.0),
+        Rect::new(panel.x + 154.0, panel.y + 28.0, 280.0, 178.0),
     );
     draw_divider(panel.x + 456.0, panel);
 
@@ -285,41 +284,45 @@ fn draw_route_detail_text(ctx: &UiContext<'_>, mission: &MissionDef, rect: Rect)
             .replace('_', " ")
             .to_ascii_uppercase()
     );
-    draw_ui_text_ex(
+    draw_text_block_ex(
         &mission.name,
         rect.x,
-        rect.y + 25.0,
-        TextStyle::new(24.0, INK).params(),
+        rect.y + 1.0,
+        rect.w,
+        33.0,
+        TextStyle::new(24.0, INK),
+        12.0,
     );
     draw_type_badge(
         Rect::new(rect.x, rect.y + 37.0, 74.0, 23.0),
         &mission.mission_type,
     );
-    draw_text_block(
+    draw_text_block_ex(
         &route_label,
         rect.x + 84.0,
         rect.y + 37.0,
         rect.w - 84.0,
         32.0,
-        13.0,
-        1.0,
-        MUTED,
+        TextStyle::new(13.0, MUTED).with_line_gap(1.0),
+        9.0,
     );
-    draw_ui_text_ex(
+    draw_text_block_ex(
         &mission.cargo,
         rect.x,
-        rect.y + 89.0,
-        TextStyle::new(18.0, UI_GOLD).params(),
+        rect.y + 70.0,
+        rect.w,
+        26.0,
+        TextStyle::new(18.0, UI_GOLD),
+        10.0,
     );
-    draw_text_block(
+    draw_text_block_ex(
         &mission.objective,
         rect.x,
-        rect.y + 101.0,
+        rect.y + 97.0,
         rect.w,
-        31.0,
-        14.0,
-        2.0,
-        MUTED,
+        43.0,
+        TextStyle::new(14.0, MUTED).with_line_gap(2.0),
+        9.0,
     );
     draw_line(
         rect.x,
@@ -335,15 +338,14 @@ fn draw_route_detail_text(ctx: &UiContext<'_>, mission: &MissionDef, rect: Rect)
         rect.y + 157.0,
         TextStyle::new(12.0, UI_GOLD).params(),
     );
-    draw_text_block(
+    draw_text_block_ex(
         &mission.bonus_objective,
         rect.x + 50.0,
         rect.y + 145.0,
         rect.w - 50.0,
-        27.0,
-        12.0,
-        2.0,
-        MUTED,
+        29.0,
+        TextStyle::new(12.0, MUTED).with_line_gap(1.0),
+        8.0,
     );
 
     let footer = Rect::new(rect.x, rect.y + 176.0, rect.w, 28.0);

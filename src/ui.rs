@@ -173,7 +173,8 @@ pub fn draw_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
     let mouse = ctx.ui.mouse_position();
     let mut actions = Vec::new();
 
-    match ctx.session.screen {
+    let screen = ctx.session.screen;
+    match screen {
         Screen::Title => draw_title(&ctx, mouse, &mut actions),
         Screen::MissionMap => mission_map::draw_mission_map(&ctx, mouse, &mut actions),
         Screen::Loadout => loadout::draw_loadout(&ctx, mouse, &mut actions),
@@ -191,6 +192,22 @@ pub fn draw_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
         Screen::Codex => draw_codex(&ctx, mouse, &mut actions),
         Screen::Cosmetics => cosmetics::draw_cosmetics(&ctx, mouse, &mut actions),
         Screen::Credits => draw_credits(&ctx, mouse, &mut actions),
+    }
+
+    if matches!(
+        screen,
+        Screen::Title
+            | Screen::Results
+            | Screen::DemoEnd
+            | Screen::Journey
+            | Screen::Outfitter
+            | Screen::Records
+            | Screen::Codex
+            | Screen::Credits
+    ) {
+        if let Some(notice) = ctx.notice {
+            draw_notice(notice, Rect::new(1014.0, 649.0, 224.0, 52.0));
+        }
     }
 
     // A pending confirmation is a true modal: it draws over whatever screen is

@@ -20,9 +20,7 @@ use macroquad::prelude::*;
 use macroquad_toolkit::assets::AssetManager;
 use macroquad_toolkit::events::EventBus;
 use macroquad_toolkit::input::GamepadInput;
-use macroquad_toolkit::notifications::{
-    NotificationAnchor, NotificationManager, NotificationRenderConfig,
-};
+use macroquad_toolkit::notifications::NotificationManager;
 use macroquad_toolkit::persistence::AutoSaveManager;
 use macroquad_toolkit::prelude::{begin_virtual_ui_frame, dark, end_virtual_ui_frame};
 use macroquad_toolkit::ui::HoverTooltip;
@@ -167,9 +165,7 @@ impl Game {
             startup_error,
             tooltip: RefCell::new(HoverTooltip::new()),
         };
-        if let Some(error) = &game.startup_error {
-            game.notifications
-                .danger(format!("Caravan data needs attention: {error}"));
+        if game.startup_error.is_some() {
             return game;
         }
         game.audio.apply_settings(&game.settings);
@@ -310,11 +306,6 @@ impl Game {
                 self.exit_requested = true;
             }
             end_virtual_ui_frame();
-            self.notifications
-                .draw_with_config(&NotificationRenderConfig {
-                    anchor: NotificationAnchor::BottomRight,
-                    ..Default::default()
-                });
             return;
         }
 
@@ -336,24 +327,20 @@ impl Game {
 
         let actions = ui::draw_game_ui(ctx);
         end_virtual_ui_frame();
-        self.tooltip.borrow_mut().draw(
-            &macroquad_toolkit::ui::TooltipStyle::default(),
-            None,
-            get_time(),
-        );
+        if self.session.pending_confirm.is_some() {
+            self.tooltip.borrow_mut().dismiss();
+        } else {
+            self.tooltip.borrow_mut().draw(
+                &macroquad_toolkit::ui::TooltipStyle::default(),
+                None,
+                get_time(),
+            );
+        }
 
         if self.input_enabled {
             for action in actions {
                 self.events.push(action);
             }
-        }
-
-        if self.session.screen != crate::state::Screen::Playing {
-            self.notifications
-                .draw_with_config(&NotificationRenderConfig {
-                    anchor: NotificationAnchor::BottomRight,
-                    ..Default::default()
-                });
         }
     }
 
