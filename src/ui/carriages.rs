@@ -16,7 +16,7 @@ pub(super) fn draw_carriages(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec
     let banner = Rect::new(82.0, 110.0, 1116.0, 108.0);
     draw_panel(banner, false);
     draw_ui_text_ex(
-        "Choose Your Wagon",
+        "Frame tuning",
         banner.x + 24.0,
         banner.y + 30.0,
         TextStyle::new(24.0, INK).params(),
@@ -74,24 +74,6 @@ pub(super) fn draw_carriages(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec
 
     if virtual_button(
         Rect::new(84.0, 648.0, 160.0, 42.0),
-        "Back to Shop",
-        true,
-        ButtonTone::Secondary,
-        mouse,
-    ) {
-        actions.push(UiAction::OpenShop);
-    }
-    if virtual_button(
-        Rect::new(262.0, 648.0, 160.0, 42.0),
-        "Routes",
-        true,
-        ButtonTone::Primary,
-        mouse,
-    ) {
-        actions.push(UiAction::OpenMap);
-    }
-    if virtual_button(
-        Rect::new(440.0, 648.0, 160.0, 42.0),
         "Paintshop",
         true,
         ButtonTone::Positive,

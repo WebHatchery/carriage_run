@@ -3,7 +3,7 @@
 use super::upgrade_visuals::{
     draw_panel, draw_panel_with_fill, draw_section_label, GOLD as UI_GOLD, INK, MUTED, PANEL_ALT,
 };
-use super::widgets::{draw_menu_backdrop, draw_top_nav, hover_tooltip, virtual_button};
+use super::widgets::{draw_menu_backdrop, draw_top_nav, virtual_button};
 use super::{UiAction, UiContext};
 use crate::state::{CarriageEquipment, GuardKind};
 use macroquad::prelude::*;
@@ -24,16 +24,14 @@ pub(super) fn draw_loadout(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<U
     };
 
     draw_mission_summary(ctx, mission, Rect::new(80.0, 112.0, 1120.0, 112.0));
-    draw_slot_row(ctx, "Melee Guard Slots", false, 246.0, mouse, actions);
-    draw_pool(ctx, false, 330.0, mouse, actions);
-    draw_slot_row(ctx, "Carriage Ranged Slots", true, 458.0, mouse, actions);
-    draw_pool(ctx, true, 542.0, mouse, actions);
+    draw_guard_group(ctx, false, 80.0, mouse, actions);
+    draw_guard_group(ctx, true, 654.0, mouse, actions);
 
     if let Some((limit, boost_needed)) = timing_advisory(ctx, mission) {
         draw_badge(
-            Rect::new(872.0, 610.0, 326.0, 25.0),
+            Rect::new(80.0, 642.0, 506.0, 42.0),
             &if boost_needed {
-                format!("{limit:.0}s deadline · HOLD BOOST TO MAKE THE DEADLINE")
+                format!("{limit:.0}s deadline · hold Boost on clear roads")
             } else {
                 format!("{limit:.0}s deadline · cruise has safe headroom")
             },
@@ -68,7 +66,7 @@ pub(super) fn draw_loadout(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<U
     }
     if virtual_button(
         Rect::new(1044.0, 642.0, 154.0, 42.0),
-        "Start",
+        "Start Route",
         ctx.session.campaign.is_mission_unlocked(mission),
         ButtonTone::Positive,
         mouse,
@@ -143,15 +141,6 @@ fn draw_mission_summary(ctx: &UiContext<'_>, mission: &crate::data::MissionDef, 
         "Hazards",
         &hazard_mix,
     );
-
-    if ctx.session.campaign.repair_level > 0 {
-        draw_badge(
-            Rect::new(rect.right() - 118.0, rect.bottom() - 34.0, 92.0, 25.0),
-            &format!("Repair L{}", ctx.session.campaign.repair_level),
-            Color::new(0.13, 0.17, 0.17, 1.0),
-            INK,
-        );
-    }
 }
 
 fn timing_advisory(ctx: &UiContext<'_>, mission: &crate::data::MissionDef) -> Option<(f32, bool)> {
@@ -233,180 +222,141 @@ fn draw_brief_mix(rect: Rect, title: &str, values: &[String]) {
     );
 }
 
-fn draw_slot_row(
+fn draw_guard_group(
     ctx: &UiContext<'_>,
-    title: &str,
     ranged: bool,
-    y: f32,
+    x: f32,
     mouse: Vec2,
     actions: &mut Vec<UiAction>,
 ) {
-    draw_section_label(title, 84.0, y - 12.0, 360.0);
-    let count = visible_slot_count(ctx, ranged);
-    let selected = if ranged {
-        &ctx.session.campaign.selected_ranged_ids
-    } else {
-        &ctx.session.campaign.selected_guard_ids
-    };
-
-    for slot in 0..count {
-        let rect = Rect::new(84.0 + slot as f32 * 216.0, y, 198.0, 58.0);
-        let kind = selected.get(slot).map(|id| GuardKind::from_id(id));
-        draw_slot_card(ctx, rect, slot, kind, ranged, mouse, actions);
-    }
-}
-
-fn draw_slot_card(
-    ctx: &UiContext<'_>,
-    rect: Rect,
-    slot: usize,
-    kind: Option<GuardKind>,
-    ranged: bool,
-    mouse: Vec2,
-    actions: &mut Vec<UiAction>,
-) {
-    draw_panel_with_fill(
-        rect,
-        if kind.is_some() {
-            PANEL_ALT
+    let width = 546.0;
+    let camp = &ctx.session.campaign;
+    draw_section_label(
+        if ranged {
+            "Mounted escort"
         } else {
-            Color::new(0.055, 0.052, 0.046, 0.90)
+            "Melee escort"
         },
-        kind.is_some(),
+        x,
+        254.0,
+        width,
     );
-    draw_ui_text_ex(
-        &format!("Slot {}", slot + 1),
-        rect.x + 14.0,
-        rect.y + 24.0,
-        TextStyle::new(16.0, MUTED).params(),
-    );
-    let label = kind.map(GuardKind::label).unwrap_or("Empty");
-    draw_ui_text_ex(
-        label,
-        rect.x + 14.0,
-        rect.y + 47.0,
-        TextStyle::new(18.0, INK).params(),
-    );
-    if let Some(kind) = kind {
-        let recovery = ctx.session.campaign.guard_recovery_missions(kind);
-        if recovery > 0 {
-            draw_badge(
-                Rect::new(rect.right() - 86.0, rect.y + 8.0, 70.0, 23.0),
-                &format!("Rest {}", recovery),
-                Color::new(0.22, 0.13, 0.10, 1.0),
-                Color::new(0.96, 0.78, 0.54, 1.0),
-            );
+    let selected = if ranged {
+        &camp.selected_ranged_ids
+    } else {
+        &camp.selected_guard_ids
+    };
+    let count = visible_slot_count(ctx, ranged);
+    let slot_w = (width - 10.0 * (count - 1) as f32) / count as f32;
+    for slot in 0..count {
+        let rect = Rect::new(x + slot as f32 * (slot_w + 10.0), 276.0, slot_w, 66.0);
+        let kind = selected.get(slot).map(|id| GuardKind::from_id(id));
+        draw_panel_with_fill(rect, PANEL_ALT, kind.is_some());
+        draw_ui_text_ex(
+            &format!("Slot {}", slot + 1),
+            rect.x + 12.0,
+            rect.y + 22.0,
+            TextStyle::new(15.0, MUTED).params(),
+        );
+        draw_text_block(
+            kind.map_or("Empty", GuardKind::label),
+            rect.x + 12.0,
+            rect.y + 32.0,
+            rect.w - 24.0,
+            30.0,
+            19.0,
+            1.0,
+            INK,
+        );
+        if kind.is_some()
+            && virtual_button(
+                Rect::new(rect.right() - 68.0, rect.y + 3.0, 64.0, 29.0),
+                "Clear",
+                true,
+                ButtonTone::Muted,
+                mouse,
+            )
+        {
+            actions.push(if ranged {
+                UiAction::ClearRangedSlot(slot)
+            } else {
+                UiAction::ClearGuardSlot(slot)
+            });
         }
     }
-    if virtual_button(
-        Rect::new(rect.right() - 68.0, rect.bottom() - 31.0, 52.0, 24.0),
-        "Clear",
-        kind.is_some(),
-        ButtonTone::Muted,
-        mouse,
-    ) {
-        actions.push(if ranged {
-            UiAction::ClearRangedSlot(slot)
-        } else {
-            UiAction::ClearGuardSlot(slot)
-        });
-    }
-}
 
-fn draw_pool(ctx: &UiContext<'_>, ranged: bool, y: f32, mouse: Vec2, actions: &mut Vec<UiAction>) {
     let kinds = if ranged {
         GuardKind::ranged_all()
     } else {
         GuardKind::melee_all()
     };
-    let hired = kinds
-        .iter()
-        .copied()
-        .filter(|kind| ctx.session.campaign.is_guard_hired(*kind))
-        .collect::<Vec<_>>();
-
-    for (index, kind) in hired.iter().enumerate() {
-        let rect = Rect::new(84.0 + index as f32 * 372.0, y, 332.0, 104.0);
-        draw_pool_card(ctx, *kind, rect, ranged, mouse, actions);
-    }
-}
-
-fn draw_pool_card(
-    ctx: &UiContext<'_>,
-    kind: GuardKind,
-    rect: Rect,
-    ranged: bool,
-    mouse: Vec2,
-    actions: &mut Vec<UiAction>,
-) {
-    let campaign = &ctx.session.campaign;
-    let available = campaign.is_guard_available(kind);
-    let stars = campaign.guard_star_level(kind);
-    let recovery = campaign.guard_recovery_missions(kind);
-    let fill = if available {
-        PANEL_ALT
-    } else {
-        Color::new(0.055, 0.060, 0.055, 0.78)
-    };
-    draw_panel_with_fill(rect, fill, available);
-    draw_ui_text_ex(
-        kind.label(),
-        rect.x + 18.0,
-        rect.y + 27.0,
-        TextStyle::new(20.0, INK).params(),
-    );
-    draw_badge(
-        Rect::new(rect.x + 18.0, rect.y + 38.0, 66.0, 22.0),
-        &format!("{}*", stars),
-        Color::new(0.18, 0.16, 0.08, 1.0),
-        UI_GOLD,
-    );
-    draw_ui_text_ex(
-        kind.ability_summary(stars),
-        rect.x + 94.0,
-        rect.y + 56.0,
-        TextStyle::new(14.0, MUTED).params(),
-    );
-    let status = if recovery > 0 {
-        format!("Recovering {} mission", recovery)
-    } else {
-        "Ready".to_owned()
-    };
-    draw_badge(
-        Rect::new(rect.x + 18.0, rect.bottom() - 31.0, 134.0, 23.0),
-        &status,
-        Color::new(0.13, 0.17, 0.17, 1.0),
-        INK,
-    );
-
-    let slot_count = visible_slot_count(ctx, ranged);
-    for slot in 0..slot_count.min(4) {
-        if virtual_button(
-            Rect::new(
-                rect.right() - 146.0 + slot as f32 * 34.0,
-                rect.bottom() - 34.0,
-                28.0,
-                26.0,
-            ),
-            &(slot + 1).to_string(),
-            available,
-            ButtonTone::Positive,
-            mouse,
-        ) {
-            actions.push(if ranged {
-                UiAction::AssignRangedSlot(slot, kind.id().to_owned())
-            } else {
-                UiAction::AssignGuardSlot(slot, kind.id().to_owned())
-            });
+    for (index, kind) in kinds
+        .into_iter()
+        .filter(|kind| camp.is_guard_hired(*kind))
+        .enumerate()
+    {
+        let rect = Rect::new(x, 362.0 + index as f32 * 85.0, width, 77.0);
+        draw_panel(rect, false);
+        let available = camp.is_guard_available(kind);
+        super::sprites::draw_character(
+            ctx.assets,
+            kind.id(),
+            vec2(x + 40.0, rect.center().y),
+            vec2(64.0, 64.0),
+            WHITE,
+        );
+        draw_ui_text_ex(
+            kind.label(),
+            x + 84.0,
+            rect.y + 27.0,
+            TextStyle::new(21.0, INK).params(),
+        );
+        let detail = if available {
+            kind.ability_summary(camp.guard_star_level(kind)).to_owned()
+        } else {
+            format!(
+                "Recovering · {} missions",
+                camp.guard_recovery_missions(kind)
+            )
+        };
+        let buttons_x = rect.right() - 16.0 - count as f32 * 42.0;
+        draw_text_block(
+            &detail,
+            x + 84.0,
+            rect.y + 36.0,
+            buttons_x - x - 98.0,
+            34.0,
+            15.0,
+            2.0,
+            MUTED,
+        );
+        draw_ui_text_ex(
+            "Assign slot",
+            buttons_x,
+            rect.y + 20.0,
+            TextStyle::new(14.0, MUTED).params(),
+        );
+        for slot in 0..count {
+            let equipped = selected.get(slot).is_some_and(|id| id == kind.id());
+            if virtual_button(
+                Rect::new(buttons_x + slot as f32 * 42.0, rect.y + 28.0, 38.0, 38.0),
+                &(slot + 1).to_string(),
+                available,
+                if equipped {
+                    ButtonTone::Positive
+                } else {
+                    ButtonTone::Secondary
+                },
+                mouse,
+            ) {
+                actions.push(if ranged {
+                    UiAction::AssignRangedSlot(slot, kind.id().to_owned())
+                } else {
+                    UiAction::AssignGuardSlot(slot, kind.id().to_owned())
+                });
+            }
         }
     }
-    hover_tooltip(
-        ctx,
-        &format!("loadout-guard-{}", kind.id()),
-        &format!("{} — {}", kind.label(), kind.ability_summary(stars)),
-        rect,
-        mouse,
-    );
 }
 
 fn visible_slot_count(ctx: &UiContext<'_>, ranged: bool) -> usize {

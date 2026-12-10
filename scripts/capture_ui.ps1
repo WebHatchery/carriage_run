@@ -30,7 +30,7 @@ $shared = Join-Path (Split-Path -Parent $gameDir) "macroquad-toolkit\scripts\cap
 
 if ($AllScreens) {
     $Scenes = @(
-        "title", "map", "map_late", "map_three_routes_last", "loadout", "shop", "guards",
+        "title", "map", "map_late", "map_three_routes_last", "loadout", "loadout_full", "shop", "guards",
         "carriages", "cosmetics", "upgrades", "settings", "codex", "codexguards", "codexhazards",
         "credits", "gameplay", "bandit_gameplay", "courier_gameplay", "princess",
         "bonebridge_gameplay", "bonebridge_crypt_gameplay", "pause", "shared_settings",

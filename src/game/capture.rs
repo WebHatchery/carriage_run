@@ -120,13 +120,37 @@ impl Game {
                 self.session.campaign.refresh_campaign_rank();
                 self.session.open_map();
             }
-            "loadout" => {
+            "loadout" | "loadout_full" => {
                 self.session.campaign.campaign_rank = 4;
                 self.session.campaign.chassis_id = "heavy_wagon".to_owned();
                 self.session.campaign.owned_chassis_ids = vec!["heavy_wagon".to_owned()];
                 self.session.campaign.carriage_frame_id = "hauler".to_owned();
                 self.session.campaign.refresh_chassis_stats(&self.data);
                 self.session.campaign.refresh_frame_stats(&self.data);
+                if scene == "loadout_full" {
+                    self.session.campaign.archer_level = 3;
+                    self.session.campaign.hired_guard_ids = crate::state::GuardKind::all()
+                        .into_iter()
+                        .map(|kind| kind.id().to_owned())
+                        .collect();
+                }
+                if let Some(mission) = self.data.missions.get("siege_supply") {
+                    for id in mission
+                        .prerequisite_missions
+                        .iter()
+                        .chain(&mission.unlock_any_missions)
+                    {
+                        self.session.campaign.records.insert(
+                            id.clone(),
+                            MissionRecord {
+                                best_stars: 2,
+                                best_score: 480,
+                                best_reward: 120,
+                                completions: 1,
+                            },
+                        );
+                    }
+                }
                 self.session.select_mission("siege_supply");
                 self.session.open_loadout();
             }
@@ -139,6 +163,10 @@ impl Game {
                 }
             }
             "guards" => {
+                self.session
+                    .campaign
+                    .guard_stars
+                    .insert("swordsman".to_owned(), 3);
                 // Seed an injured guard so the infirmary UI is visible.
                 self.session
                     .campaign

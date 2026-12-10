@@ -16,24 +16,19 @@ use macroquad_toolkit::prelude::{
 pub(super) fn draw_upgrades(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
     draw_menu_backdrop(ctx.assets);
     draw_top_nav(ctx, "Carriage Upgrades", mouse, actions);
-    draw_section_title("Available Upgrades", 142.0);
+    draw_section_title("Available Upgrades", 116.0);
     draw_available_upgrades(ctx, mouse, actions);
     draw_loadout_and_owned(ctx, mouse, actions);
 }
 
 fn draw_available_upgrades(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
     let upgrades = ordered_upgrades(ctx);
-    let count = upgrades.len().max(1) as f32;
-    let start_x = 44.0;
-    let gap = 12.0;
-    let usable = 1280.0 - start_x * 2.0;
-    let card_w = (usable - gap * (count - 1.0)) / count;
     for (index, upgrade) in upgrades.iter().enumerate() {
         let rect = Rect::new(
-            start_x + index as f32 * (card_w + gap),
-            176.0,
-            card_w,
-            236.0,
+            44.0 + (index % 4) as f32 * 301.0,
+            142.0 + (index / 4) as f32 * 145.0,
+            288.0,
+            134.0,
         );
         draw_upgrade_card(ctx, upgrade, rect, mouse, actions);
     }
@@ -75,48 +70,43 @@ fn draw_upgrade_card(
         } else {
             PANEL_ALT
         },
-        cost.is_some(),
+        false,
     );
-    draw_circle(
-        rect.x + rect.w * 0.5,
-        rect.y + 58.0,
-        39.0,
-        Color::new(0.018, 0.020, 0.018, 0.92),
-    );
-    draw_circle_lines(rect.x + rect.w * 0.5, rect.y + 58.0, 40.0, 2.0, GOLD_SOFT);
     draw_upgrade_icon(
         ctx.assets,
         &upgrade.id,
-        vec2(rect.x + rect.w * 0.5, rect.y + 58.0),
-        1.0,
+        vec2(rect.x + 44.0, rect.y + 44.0),
+        0.9,
     );
-    draw_text_centered_in_box(
+    draw_text_block(
         &upgrade.name,
-        rect.x + 14.0,
-        rect.y + 107.0,
-        rect.w - 28.0,
+        rect.x + 88.0,
+        rect.y + 12.0,
+        rect.w - 100.0,
         34.0,
-        15.0,
+        19.0,
+        1.0,
         INK,
-    );
-    draw_text_centered_in_box(
-        &format!("Level {} / {}", level, upgrade.max_level),
-        rect.x + 18.0,
-        rect.y + 137.0,
-        rect.w - 36.0,
-        20.0,
-        13.0,
-        Color::new(0.98, 0.78, 0.42, 1.0),
     );
     draw_text_block(
         &upgrade.description,
-        rect.x + 18.0,
-        rect.y + 162.0,
-        rect.w - 36.0,
-        42.0,
-        12.0,
-        3.0,
-        Color::new(0.80, 0.82, 0.72, 1.0),
+        rect.x + 88.0,
+        rect.y + 47.0,
+        rect.w - 102.0,
+        46.0,
+        14.0,
+        1.0,
+        MUTED,
+    );
+    draw_text_block(
+        &format!("Level {level} / {}", upgrade.max_level),
+        rect.x + 16.0,
+        rect.y + 99.0,
+        104.0,
+        28.0,
+        16.0,
+        1.0,
+        UI_GOLD,
     );
 
     let label = cost
@@ -129,7 +119,7 @@ fn draw_upgrade_card(
         })
         .unwrap_or_else(|| "Max Level".to_owned());
     if gold_button(
-        Rect::new(rect.x + 16.0, rect.bottom() - 42.0, rect.w - 32.0, 30.0),
+        Rect::new(rect.right() - 148.0, rect.bottom() - 42.0, 134.0, 34.0),
         &label,
         can_buy,
         mouse,
@@ -206,8 +196,8 @@ fn draw_slot_card(
     draw_text_centered_in_box(
         &format!("Slot {}", slot + 1),
         rect.x + 8.0,
-        rect.y + 12.0,
-        rect.w - 16.0,
+        rect.y + 4.0,
+        rect.w - if equipment.is_some() { 36.0 } else { 16.0 },
         18.0,
         13.0,
         UI_GOLD,
@@ -215,21 +205,21 @@ fn draw_slot_card(
     if let Some(equipment) = equipment {
         draw_circle(
             rect.x + rect.w * 0.5,
-            rect.y + 55.0,
-            31.0,
+            rect.y + 54.0,
+            26.0,
             Color::new(0.015, 0.017, 0.014, 0.92),
         );
-        draw_circle_lines(rect.x + rect.w * 0.5, rect.y + 55.0, 32.0, 2.0, GOLD_SOFT);
+        draw_circle_lines(rect.x + rect.w * 0.5, rect.y + 54.0, 27.0, 2.0, GOLD_SOFT);
         draw_equipment_icon(
             ctx.assets,
             equipment,
-            vec2(rect.x + rect.w * 0.5, rect.y + 55.0),
+            vec2(rect.x + rect.w * 0.5, rect.y + 54.0),
             0.78,
         );
         draw_text_centered_in_box(
             equipment.label(),
             rect.x + 8.0,
-            rect.y + 88.0,
+            rect.y + 81.0,
             rect.w - 16.0,
             24.0,
             14.0,
@@ -238,7 +228,7 @@ fn draw_slot_card(
         draw_text_centered_in_box(
             &format!("Level {}", ctx.session.campaign.equipment_level(equipment)),
             rect.x + 8.0,
-            rect.bottom() - 26.0,
+            rect.bottom() - 21.0,
             rect.w - 16.0,
             16.0,
             12.0,
@@ -316,10 +306,10 @@ fn draw_owned_upgrades(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAct
         return;
     }
 
-    let card_w = 98.0;
-    for (index, upgrade) in owned.iter().take(6).enumerate() {
+    let card_w = ((rect.w + 8.0) / owned.len() as f32 - 8.0).min(123.0);
+    for (index, upgrade) in owned.iter().enumerate() {
         let card = Rect::new(
-            rect.x + index as f32 * (card_w + 10.0),
+            rect.x + index as f32 * (card_w + 8.0),
             rect.y,
             card_w,
             rect.h,
@@ -353,18 +343,18 @@ fn draw_owned_card(
     draw_text_centered_in_box(
         &upgrade.name,
         rect.x + 7.0,
-        rect.y + 60.0,
+        rect.y + 58.0,
         rect.w - 14.0,
-        34.0,
+        28.0,
         11.0,
         INK,
     );
     draw_text_centered_in_box(
         &format!("Level {}", ctx.session.campaign.upgrade_level(&upgrade.id)),
         rect.x + 8.0,
-        rect.y + 92.0,
+        rect.y + 87.0,
         rect.w - 16.0,
-        16.0,
+        14.0,
         11.0,
         UI_GOLD,
     );

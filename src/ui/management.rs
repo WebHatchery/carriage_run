@@ -2,8 +2,7 @@
 
 use super::gameplay;
 use super::upgrade_visuals::{
-    draw_panel, draw_panel_with_fill, draw_section_label, GOLD as UI_GOLD, GOLD_SOFT, INK, MUTED,
-    PANEL, PANEL_ALT,
+    draw_panel, draw_panel_with_fill, GOLD as UI_GOLD, GOLD_SOFT, INK, MUTED, PANEL, PANEL_ALT,
 };
 use super::widgets::{draw_menu_backdrop, draw_top_nav, hover_tooltip, virtual_button};
 use super::{UiAction, UiContext, LOGICAL_HEIGHT, LOGICAL_WIDTH};
@@ -16,38 +15,11 @@ pub(super) fn draw_shop(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAc
     draw_menu_backdrop(ctx.assets);
     draw_top_nav(ctx, "Hire Shop", mouse, actions);
 
-    let banner = Rect::new(82.0, 122.0, 1116.0, 88.0);
-    draw_panel(banner, false);
-    draw_section_label("Shop", banner.x + 24.0, banner.y + 18.0, 360.0);
     draw_ui_text_ex(
-        "Recruit road guards",
-        banner.x + 24.0,
-        banner.y + 46.0,
-        TextStyle::new(26.0, INK).params(),
-    );
-    draw_text_block(
-        "Hired guards are permanent roster options. Carriage level unlocks tougher recruits.",
-        banner.x + 24.0,
-        banner.y + 58.0,
-        680.0,
-        30.0,
-        17.0,
-        2.0,
-        MUTED,
-    );
-    if ctx.session.campaign.campaign_rank <= 1 {
-        draw_ui_text_ex(
-            "Roadwarden recommendation: Reinforced Kit keeps the first route forgiving.",
-            banner.x + 24.0,
-            banner.y + 96.0,
-            TextStyle::new(13.0, UI_GOLD).params(),
-        );
-    }
-    draw_badge(
-        Rect::new(banner.right() - 192.0, banner.y + 31.0, 156.0, 28.0),
-        &format!("Gold {}", ctx.session.campaign.gold),
-        Color::new(0.28, 0.21, 0.08, 1.0),
-        INK,
+        "Recruit guards",
+        84.0,
+        140.0,
+        TextStyle::new(28.0, INK).params(),
     );
 
     for (index, kind) in GuardKind::all().iter().enumerate() {
@@ -55,36 +27,18 @@ pub(super) fn draw_shop(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAc
         let row = index / 3;
         let rect = Rect::new(
             84.0 + col as f32 * 372.0,
-            238.0 + row as f32 * 174.0,
-            332.0,
-            154.0,
+            161.0 + row as f32 * 202.0,
+            356.0,
+            188.0,
         );
         draw_shop_guard_card(ctx, *kind, rect, mouse, actions);
     }
 
     draw_provisions_panel(ctx, Rect::new(622.0, 578.0, 576.0, 58.0), mouse, actions);
 
-    if virtual_button(
-        Rect::new(84.0, 592.0, 160.0, 42.0),
-        "Guard Roster",
-        true,
-        ButtonTone::Primary,
-        mouse,
-    ) {
-        actions.push(UiAction::OpenGuards);
-    }
-    if virtual_button(
-        Rect::new(262.0, 592.0, 160.0, 42.0),
-        "Upgrades",
-        true,
-        ButtonTone::Secondary,
-        mouse,
-    ) {
-        actions.push(UiAction::OpenUpgrades);
-    }
     if !crate::release_mode::is_demo()
         && virtual_button(
-            Rect::new(440.0, 592.0, 160.0, 42.0),
+            Rect::new(84.0, 584.0, 180.0, 46.0),
             "Carriages",
             true,
             ButtonTone::Positive,
@@ -148,9 +102,9 @@ pub(super) fn draw_guards(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<Ui
         let row = index / 3;
         let rect = Rect::new(
             84.0 + col as f32 * 372.0,
-            282.0 + row as f32 * 186.0,
-            332.0,
-            170.0,
+            268.0 + row as f32 * 210.0,
+            356.0,
+            196.0,
         );
         draw_roster_guard_card(ctx, *kind, rect, mouse, actions);
     }
@@ -257,30 +211,26 @@ fn draw_shop_guard_card(
     );
     draw_text_block(
         kind.description(),
-        rect.x + 22.0,
-        rect.y + 70.0,
-        rect.w - 44.0,
-        34.0,
-        14.0,
+        rect.x + 92.0,
+        rect.y + 44.0,
+        rect.w - 108.0,
+        50.0,
+        16.0,
         2.0,
         MUTED,
     );
-    draw_ui_text_ex(
+    draw_text_block(
         kind.ability_summary(stars),
-        rect.x + 22.0,
-        rect.y + 116.0,
-        TextStyle::new(14.0, MUTED).params(),
-    );
-    draw_ui_text_ex(
-        &format!("\"{}\"", kind.hire_quote()),
-        rect.x + 22.0,
-        rect.y + 139.0,
-        TextStyle::new(11.0, GOLD_SOFT).params(),
+        rect.x + 20.0,
+        rect.y + 102.0,
+        rect.w - 40.0,
+        37.0,
+        15.0,
+        2.0,
+        INK,
     );
 
-    let status = if selected {
-        "Active".to_owned()
-    } else if hired {
+    let status = if hired {
         "Hired".to_owned()
     } else if unlocked {
         format!("{} gold", campaign.guard_hire_cost(kind))
@@ -326,7 +276,7 @@ fn draw_shop_guard_card(
     hover_tooltip(
         ctx,
         &format!("shop-guard-{}", kind.id()),
-        &format!("{} — {}", kind.label(), kind.description()),
+        kind.hire_quote(),
         rect,
         mouse,
     );
@@ -360,10 +310,10 @@ fn draw_roster_guard_card(
     );
     draw_text_block(
         kind.ability_summary(stars),
-        rect.x + 22.0,
-        rect.y + 72.0,
-        rect.w - 44.0,
-        34.0,
+        rect.x + 90.0,
+        rect.y + 40.0,
+        rect.w - 108.0,
+        48.0,
         14.0,
         2.0,
         MUTED,
@@ -371,12 +321,12 @@ fn draw_roster_guard_card(
     draw_ui_text_ex(
         &kind.stat_summary(campaign.guard_level, campaign.archer_level, stars),
         rect.x + 22.0,
-        rect.y + 122.0,
+        rect.y + 106.0,
         TextStyle::new(13.0, MUTED).params(),
     );
     if let Some(specialization) = campaign.guard_specialization(kind) {
         draw_badge(
-            Rect::new(rect.x + 22.0, rect.y + 142.0, 132.0, 22.0),
+            Rect::new(rect.x + 22.0, rect.y + 118.0, 132.0, 22.0),
             if specialization.contains("blademaster") {
                 "Blademaster"
             } else {
@@ -462,15 +412,18 @@ fn draw_roster_guard_card(
         .guard_star_upgrade_cost(kind)
         .map(|cost| format!("Star {}", cost))
         .unwrap_or_else(|| "3 Star".to_owned());
-    if virtual_button(
-        Rect::new(rect.right() - 126.0, rect.bottom() - 38.0, 96.0, 30.0),
-        &star_label,
-        hired
-            && campaign.guard_star_upgrade_cost(kind).is_some()
-            && campaign.gold >= campaign.guard_star_upgrade_cost(kind).unwrap_or(0),
-        ButtonTone::Positive,
-        mouse,
-    ) {
+    if hired
+        && stars < 3
+        && virtual_button(
+            Rect::new(rect.right() - 126.0, rect.bottom() - 38.0, 96.0, 30.0),
+            &star_label,
+            hired
+                && campaign.guard_star_upgrade_cost(kind).is_some()
+                && campaign.gold >= campaign.guard_star_upgrade_cost(kind).unwrap_or(0),
+            ButtonTone::Positive,
+            mouse,
+        )
+    {
         actions.push(UiAction::UpgradeGuardStar(kind.id().to_owned()));
     }
 
@@ -486,7 +439,7 @@ fn draw_roster_guard_card(
             .find(|definition| definition.guard_id == kind.id())
         {
             if virtual_button(
-                Rect::new(rect.x + 154.0, rect.y + 138.0, 150.0, 28.0),
+                Rect::new(rect.x + 18.0, rect.y + 116.0, 204.0, 32.0),
                 &format!("{} {}g", definition.name, definition.cost),
                 campaign.gold >= definition.cost,
                 ButtonTone::Secondary,

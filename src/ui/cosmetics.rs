@@ -14,22 +14,6 @@ pub(super) fn draw_cosmetics(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec
     draw_top_nav(ctx, "Paintshop", mouse, actions);
     let panel = Rect::new(84.0, 122.0, 1112.0, 536.0);
     draw_panel(panel, true);
-    draw_section_label(
-        "Convoy Colors",
-        panel.x + 28.0,
-        panel.y + 28.0,
-        panel.w - 56.0,
-    );
-    draw_ui_text_ex(
-        &format!(
-            "Gold {}  ·  unlock colors, then preview them on the road",
-            ctx.session.campaign.gold
-        ),
-        panel.x + 30.0,
-        panel.y + 58.0,
-        TextStyle::new(16.0, MUTED).params(),
-    );
-
     let mut livery = Vec::new();
     let mut guards = Vec::new();
     for cosmetic in ctx.data.cosmetics_ordered() {
@@ -44,7 +28,7 @@ pub(super) fn draw_cosmetics(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec
         "Liveries",
         &livery,
         panel.x + 28.0,
-        panel.y + 92.0,
+        panel.y + 30.0,
         mouse,
         actions,
     );
@@ -53,7 +37,7 @@ pub(super) fn draw_cosmetics(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec
         "Guard Sashes",
         &guards,
         panel.x + 28.0,
-        panel.y + 310.0,
+        panel.y + 254.0,
         mouse,
         actions,
     );
