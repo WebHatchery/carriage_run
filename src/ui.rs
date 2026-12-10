@@ -34,6 +34,7 @@ use crate::settings::RuntimeSettings;
 use crate::state::{Screen, PLAY_BOTTOM, PLAY_TOP};
 use macroquad::prelude::*;
 use macroquad_toolkit::assets::AssetManager;
+use macroquad_toolkit::notifications::Notification;
 use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::draw_ui_text_ex;
 use std::cell::RefCell;
@@ -133,6 +134,7 @@ pub struct UiContext<'a> {
     pub save_slots: &'a [String],
     pub active_save_slot: &'a str,
     pub tooltip: &'a RefCell<macroquad_toolkit::ui::HoverTooltip>,
+    pub notice: Option<&'a Notification>,
     pub controller_connected: bool,
 }
 

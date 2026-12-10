@@ -330,6 +330,7 @@ impl Game {
             save_slots: &self.save_slots,
             active_save_slot: &self.session.campaign.active_save_slot,
             tooltip: &self.tooltip,
+            notice: self.notifications.get_notifications().last(),
             controller_connected: self.controller_connected,
         };
 
@@ -347,11 +348,13 @@ impl Game {
             }
         }
 
-        self.notifications
-            .draw_with_config(&NotificationRenderConfig {
-                anchor: NotificationAnchor::BottomRight,
-                ..Default::default()
-            });
+        if self.session.screen != crate::state::Screen::Playing {
+            self.notifications
+                .draw_with_config(&NotificationRenderConfig {
+                    anchor: NotificationAnchor::BottomRight,
+                    ..Default::default()
+                });
+        }
     }
 
     fn apply_pending_actions(&mut self) {

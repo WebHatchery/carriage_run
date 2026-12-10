@@ -1,16 +1,19 @@
 //! Mission instruments and controls, above and below the playable road.
 
 use super::gameplay_feedback::{
-    draw_boss_and_breakout, draw_offscreen_threat_pips, draw_touch_controls, first_route_lesson,
+    draw_offscreen_threat_pips, draw_touch_controls, first_route_lesson,
+    ACTIVE_BREAKOUT_INSTRUCTION,
 };
 use super::gameplay_hud_art::draw_round_icon;
 use super::upgrade_visuals::{GOLD, GOLD_SOFT, INK, MUTED, PANEL};
 use super::widgets::{hover_tooltip, virtual_button};
-use super::{UiAction, UiContext, LOGICAL_WIDTH};
-use crate::state::MissionRun;
+use super::{UiAction, UiContext, LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use crate::state::{MissionRun, PLAY_BOTTOM, PLAY_TOP};
 use macroquad::prelude::*;
+use macroquad_toolkit::notifications::NotificationType;
 use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::draw_ui_text_ex;
+use std::borrow::Cow;
 
 const GREEN: Color = Color::new(0.43, 0.74, 0.53, 1.0);
 const BLUE: Color = Color::new(0.49, 0.72, 0.87, 1.0);
@@ -21,8 +24,8 @@ pub(super) fn draw_gameplay_hud(
     mouse: Vec2,
     actions: &mut Vec<UiAction>,
 ) {
-    draw_rectangle(0.0, 0.0, LOGICAL_WIDTH, 88.0, PANEL);
-    draw_line(0.0, 88.0, LOGICAL_WIDTH, 88.0, 2.0, GOLD_SOFT);
+    draw_rectangle(0.0, 0.0, LOGICAL_WIDTH, PLAY_TOP, PANEL);
+    draw_line(0.0, PLAY_TOP, LOGICAL_WIDTH, PLAY_TOP, 2.0, GOLD_SOFT);
     for (x, icon, label, value, max, color, explanation) in [
         (
             16.0,
@@ -62,10 +65,35 @@ pub(super) fn draw_gameplay_hud(
         GREEN,
     );
     if let Some((label, ratio)) = special {
-        draw_instrument(732.0, 151.0, label, ratio, BLUE);
+        let color = if run.breakout_in_progress() {
+            GOLD
+        } else {
+            BLUE
+        };
+        draw_instrument(732.0, 151.0, label, ratio, color);
         if let Some(mult) = run.ride_smoothness_multiplier() {
             label_at(&format!("Smooth ×{mult:.2}"), 732.0, 76.0, 14.0, BLUE);
         }
+    }
+    if let Some((name, phase, ratio)) = run.boss_status() {
+        draw_text_block(
+            &format!("{name} · {phase}"),
+            477.0,
+            61.0,
+            244.0,
+            20.0,
+            14.0,
+            0.0,
+            GOLD,
+        );
+        bar(
+            477.0,
+            82.0,
+            222.0,
+            5.0,
+            ratio,
+            Color::new(0.86, 0.18, 0.16, 1.0),
+        );
     }
     let (time, color) = timer_label(run);
     label_at(
@@ -82,13 +110,13 @@ pub(super) fn draw_gameplay_hud(
     label_at(&time, 923.0, 60.0, 26.0, color);
     for (rect, label, enabled, action) in [
         (
-            Rect::new(1020.0, 20.0, 112.0, 48.0),
+            Rect::new(1020.0, 36.0, 112.0, 48.0),
             "Repair",
             run.repair_available(),
             UiAction::UseRepair,
         ),
         (
-            Rect::new(1146.0, 20.0, 112.0, 48.0),
+            Rect::new(1146.0, 36.0, 112.0, 48.0),
             "Pause",
             true,
             UiAction::PauseGame,
@@ -99,8 +127,19 @@ pub(super) fn draw_gameplay_hud(
         }
     }
 
-    draw_offscreen_threat_pips(&run.enemies);
-    draw_boss_and_breakout(run);
+    if let Some(journey) = &ctx.session.journey {
+        label_at(
+            &format!("Leg {}  ·  {}g banked", journey.leg, journey.banked_gold),
+            16.0,
+            82.0,
+            14.0,
+            INK,
+        );
+    }
+    if run.is_in_night_stretch() {
+        label_at("Night stretch", 240.0, 82.0, 14.0, BLUE);
+    }
+    draw_offscreen_threat_pips(run);
     draw_deck(ctx, run, mouse);
 }
 
@@ -125,8 +164,14 @@ fn draw_instrument(x: f32, w: f32, label: &str, ratio: f32, color: Color) {
 }
 
 fn draw_deck(ctx: &UiContext<'_>, run: &MissionRun, mouse: Vec2) {
-    draw_rectangle(0.0, 598.0, LOGICAL_WIDTH, 122.0, PANEL);
-    draw_line(0.0, 598.0, LOGICAL_WIDTH, 598.0, 2.0, GOLD_SOFT);
+    draw_rectangle(
+        0.0,
+        PLAY_BOTTOM,
+        LOGICAL_WIDTH,
+        LOGICAL_HEIGHT - PLAY_BOTTOM,
+        PANEL,
+    );
+    draw_line(0.0, PLAY_BOTTOM, LOGICAL_WIDTH, PLAY_BOTTOM, 2.0, GOLD_SOFT);
     draw_touch_controls(run, mouse, ctx.settings.colorblind_safe);
     let (state, color) = if run.is_slowed() {
         ("Slowed", GOLD)
@@ -147,20 +192,8 @@ fn draw_deck(ctx: &UiContext<'_>, run: &MissionRun, mouse: Vec2) {
     );
     bar(226.0, 686.0, 104.0, 4.0, run.speed_ratio(), color);
 
-    let objective = ctx
-        .data
-        .missions
-        .get(&run.mission_id)
-        .map(|mission| mission.objective.as_str())
-        .unwrap_or("Reach the end of the road safely.");
-    let instruction = if let Some(wave) = run.wave_telegraph() {
-        format!("Wave {wave} incoming")
-    } else if ctx.session.campaign.alerts_enabled && run.alert.timer > 0.0 {
-        run.alert.text.clone()
-    } else {
-        first_route_lesson(run).unwrap_or(objective).to_owned()
-    };
-    draw_text_block(&instruction, 364.0, 614.0, 638.0, 43.0, 18.0, 2.0, INK);
+    let (instruction, color) = mission_instruction(ctx, run);
+    draw_text_block(&instruction, 364.0, 614.0, 638.0, 43.0, 18.0, 2.0, color);
     for (i, guard) in run.guards.iter().enumerate() {
         let x = 366.0 + i as f32 * 106.0;
         super::sprites::draw_character(
@@ -190,19 +223,40 @@ fn draw_deck(ctx: &UiContext<'_>, run: &MissionRun, mouse: Vec2) {
             GREEN,
         );
     }
-    if let Some(journey) = &ctx.session.journey {
-        label_at(
-            &format!("Leg {}  ·  {}g banked", journey.leg, journey.banked_gold),
-            22.0,
-            110.0,
-            16.0,
-            INK,
+}
+
+fn mission_instruction<'a>(ctx: &UiContext<'a>, run: &'a MissionRun) -> (Cow<'a, str>, Color) {
+    if run.breakout_in_progress() {
+        return (ACTIVE_BREAKOUT_INSTRUCTION.into(), GOLD);
+    }
+    if let Some(wave) = run.wave_telegraph() {
+        return (format!("Wave {wave} incoming").into(), GOLD);
+    }
+    if let Some(notice) = ctx
+        .notice
+        .filter(|notice| notice.notification_type != NotificationType::Info)
+    {
+        return (
+            notice.message.as_str().into(),
+            notice.notification_type.color(),
         );
     }
-    if run.is_in_night_stretch() {
-        draw_text_right("Night stretch", 1256.0, 110.0, TextStyle::new(16.0, BLUE));
+    if ctx.session.campaign.alerts_enabled && run.alert.timer > 0.0 {
+        return (run.alert.text.as_str().into(), INK);
     }
+    let objective = ctx
+        .data
+        .missions
+        .get(&run.mission_id)
+        .map_or("Reach the end of the road safely.", |mission| {
+            mission.objective.as_str()
+        });
+    let instruction = first_route_lesson(run)
+        .or_else(|| ctx.notice.map(|notice| notice.message.as_str()))
+        .unwrap_or(objective);
+    (instruction.into(), INK)
 }
+
 fn timer_label(run: &MissionRun) -> (String, Color) {
     let seconds = if let Some(limit) = run.time_limit {
         (limit - run.elapsed).max(0.0)

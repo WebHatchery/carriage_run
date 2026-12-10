@@ -4,7 +4,7 @@ use super::gameplay_actors::{draw_enemy, draw_guard, draw_shot};
 use super::gameplay_hazards::draw_hazard;
 use super::gameplay_hud::draw_gameplay_hud;
 use super::gameplay_road::{draw_road, draw_wheel_dust};
-use super::{carriage, UiAction, UiContext, LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use super::{carriage, UiAction, UiContext};
 use crate::state::{DragState, MissionRun};
 use macroquad::prelude::*;
 use macroquad_toolkit::prelude::TextStyle;
@@ -16,10 +16,16 @@ pub(super) fn draw_gameplay(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<
     };
 
     let shake = run.screen_shake_offset();
-    let camera =
-        Camera2D::from_display_rect(Rect::new(-shake.x, -shake.y, LOGICAL_WIDTH, LOGICAL_HEIGHT));
+    let mut camera = ctx.ui.camera();
+    camera.target -= shake;
     set_camera(&camera);
 
+    draw_gameplay_world(ctx, run, mouse - shake);
+    ctx.ui.begin();
+    draw_gameplay_hud(ctx, run, mouse, actions);
+}
+
+fn draw_gameplay_world(ctx: &UiContext<'_>, run: &MissionRun, mouse: Vec2) {
     draw_road(ctx.assets, run, ctx.session.campaign.route_motion_enabled);
     for hazard in &run.hazards {
         draw_hazard(ctx.assets, hazard);
@@ -51,11 +57,6 @@ pub(super) fn draw_gameplay(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<
     draw_particles(run);
     draw_float_texts(run);
     draw_drag_feedback(run, mouse);
-    // The world uses a shake-aware logical camera. Restore the toolkit's
-    // letterboxed virtual UI camera—not Macroquad's physical-pixel default—so
-    // the HUD scales with every window size like the menu screens do.
-    ctx.ui.begin();
-    draw_gameplay_hud(ctx, run, mouse, actions);
 }
 
 /// Burst particles: death scatter and combat sparks, fading and shrinking.

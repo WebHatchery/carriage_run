@@ -13,14 +13,22 @@ impl Game {
         let touch_down = is_mouse_button_down(MouseButton::Left);
         let touch_control_pressed =
             is_mouse_button_pressed(MouseButton::Left) && ui::touch_controls_contain(mouse);
+        let shake = self
+            .session
+            .mission
+            .as_ref()
+            .map_or(Vec2::ZERO, |run| run.screen_shake_offset());
+        let mut play_rect = ui::play_rect();
+        play_rect.x -= shake.x;
+        play_rect.y -= shake.y;
         MissionInput {
-            mouse,
+            mouse: mouse - shake,
             // A driving control press must not start a guard drag.
             pressed: is_mouse_button_pressed(MouseButton::Left) && !touch_control_pressed,
             down: touch_down,
             released: is_mouse_button_released(MouseButton::Left),
             repair_pressed: is_key_pressed(self.settings.bindings.key("repair")),
-            play_rect: ui::play_rect(),
+            play_rect,
             steer_left: is_key_down(self.settings.bindings.key("steer_left"))
                 || is_key_down(KeyCode::Left)
                 || pad.held_left

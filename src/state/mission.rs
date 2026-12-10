@@ -430,11 +430,8 @@ impl MissionRun {
         })
     }
 
-    pub fn breakout_status(&self) -> Option<(f32, bool)> {
-        (self.mission_kind == MissionKind::PrisonerEscort).then_some((
-            self.breakout_progress.clamp(0.0, 1.0),
-            self.breakout_progress > 0.0,
-        ))
+    pub fn breakout_in_progress(&self) -> bool {
+        self.breakout_progress > 0.0
     }
 
     pub fn screen_shake_offset(&self) -> Vec2 {

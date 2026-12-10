@@ -9,6 +9,11 @@ use crate::state::{
 use macroquad::prelude::*;
 use macroquad_toolkit::assets::AssetManager;
 
+// The camera can shake eight logical pixels in either direction.
+const ROAD_BLEED: f32 = 8.0;
+const ROAD_TOP: f32 = PLAY_TOP - ROAD_BLEED;
+const ROAD_BOTTOM: f32 = PLAY_BOTTOM + ROAD_BLEED;
+
 pub(super) fn draw_road(assets: &AssetManager, run: &MissionRun, route_motion_enabled: bool) {
     let palette = road_palette(run);
     let road_scroll = if route_motion_enabled {
@@ -26,17 +31,17 @@ pub(super) fn draw_road(assets: &AssetManager, run: &MissionRun, route_motion_en
     };
 
     draw_rectangle(
-        0.0,
-        PLAY_TOP,
-        LOGICAL_WIDTH,
-        PLAY_BOTTOM - PLAY_TOP,
+        -ROAD_BLEED,
+        ROAD_TOP,
+        LOGICAL_WIDTH + ROAD_BLEED * 2.0,
+        ROAD_BOTTOM - ROAD_TOP,
         palette.ground,
     );
     draw_rectangle(
-        0.0,
-        PLAY_TOP,
-        LOGICAL_WIDTH,
-        PLAY_BOTTOM - PLAY_TOP,
+        -ROAD_BLEED,
+        ROAD_TOP,
+        LOGICAL_WIDTH + ROAD_BLEED * 2.0,
+        ROAD_BOTTOM - ROAD_TOP,
         palette.shadow,
     );
     let progress = run.progress;
@@ -202,9 +207,9 @@ pub(super) fn draw_wheel_dust(run: &MissionRun) {
 }
 
 fn draw_winding_road_band(progress: f32, half_width: f32, color: Color) {
-    let mut y = PLAY_TOP;
-    while y < PLAY_BOTTOM {
-        let next_y = (y + 20.0).min(PLAY_BOTTOM);
+    let mut y = ROAD_TOP;
+    while y < ROAD_BOTTOM {
+        let next_y = (y + 20.0).min(ROAD_BOTTOM);
         let top = road_center_at_y(y, progress);
         let bottom = road_center_at_y(next_y, progress);
         draw_road_segment(top, bottom, y, next_y, half_width, color);
@@ -222,9 +227,9 @@ fn draw_road_segment(top: f32, bottom: f32, y: f32, next_y: f32, half_width: f32
 }
 
 fn draw_winding_road_edges(progress: f32, half_width: f32, thickness: f32, color: Color) {
-    let mut y = PLAY_TOP;
-    while y < PLAY_BOTTOM {
-        let next_y = (y + 18.0).min(PLAY_BOTTOM);
+    let mut y = ROAD_TOP;
+    while y < ROAD_BOTTOM {
+        let next_y = (y + 18.0).min(ROAD_BOTTOM);
         let top = road_center_at_y(y, progress);
         let bottom = road_center_at_y(next_y, progress);
         draw_line(

@@ -8,7 +8,7 @@ use crate::state::{
     CodexTab, ConfirmPrompt, ExpeditionRunSummary, Journey, MissionInput, MissionRecord,
     MissionReport, MissionRun, Screen,
 };
-use macroquad::prelude::{vec2, Rect};
+use macroquad::prelude::vec2;
 use macroquad_toolkit::menu;
 
 #[cfg(test)]
@@ -248,6 +248,7 @@ impl Game {
                 self.session.screen = Screen::DemoEnd;
             }
             "prisoner_gameplay" => self.seed_capture_mission("prisoner_wagon", 0),
+            "prisoner_breakout" => self.seed_capture_mission_at("prisoner_wagon", 0, 370),
             "boss_gameplay" => {
                 self.seed_capture_mission("kings_end", 0);
             }
@@ -390,6 +391,10 @@ impl Game {
     }
 
     fn seed_capture_mission(&mut self, mission_id: &str, route_index: usize) {
+        self.seed_capture_mission_at(mission_id, route_index, 480);
+    }
+
+    fn seed_capture_mission_at(&mut self, mission_id: &str, route_index: usize, frames: u32) {
         let Some(mission) = self.data.missions.get(mission_id) else {
             self.session.open_map();
             return;
@@ -406,13 +411,13 @@ impl Game {
             down: false,
             released: false,
             repair_pressed: false,
-            play_rect: Rect::new(0.0, 0.0, 1280.0, 720.0),
+            play_rect: crate::ui::play_rect(),
             steer_left: false,
             steer_right: false,
             boost: true,
             brake: false,
         };
-        for _ in 0..480 {
+        for _ in 0..frames {
             run.handle_input(input);
             if run.update(mission, 1.0 / 60.0).is_some() {
                 break;

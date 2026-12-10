@@ -137,12 +137,7 @@ impl Game {
                 }
             }
             UiAction::BeginMission => {
-                if self.session.start_selected_mission(&self.data) {
-                    if let Some(run) = &self.session.mission {
-                        self.notifications
-                            .info(format!("Route started: {}", run.mission_name));
-                    }
-                } else {
+                if !self.session.start_selected_mission(&self.data) {
                     self.notifications.warning("Route locked");
                 }
             }

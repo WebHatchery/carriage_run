@@ -29,7 +29,9 @@ prisoners, and carry the campaign into its final acts.
 
 ## Screen layout
 
-The desktop composition targets 1920×1080 on a 1280×720 logical canvas.
+The desktop composition targets a 1920×1080 framebuffer. Road art,
+actors, and UI share a 1280×720 coordinate grid and draw directly at the
+window or browser canvas resolution. The smallest window preset is 960×540.
 Camp screens share a navigation strip. The selected route, guard or wagon
 gets the detail space, with costs and requirements beside its action. On
 the road, the carriage stays in view between the condition meters and the
