@@ -206,7 +206,7 @@ pub fn draw_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
             | Screen::Credits
     ) {
         if let Some(notice) = ctx.notice {
-            draw_notice(notice, Rect::new(1014.0, 649.0, 224.0, 52.0));
+            draw_notice(notice, Rect::new(1014.0, 660.0, 224.0, 52.0));
         }
     }
 

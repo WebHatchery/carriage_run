@@ -48,6 +48,12 @@ impl Game {
                 .insert(mission.id.clone(), mission.clone());
         }
         let (scene, language) = localized_scene(scene);
+        let text_size = if scene == "results_large" {
+            1.6
+        } else {
+            self.settings.text_size
+        };
+        macroquad_toolkit::ui::set_ui_text_scale(text_size * self.settings.display.ui_text_scale);
         let language = language.unwrap_or(baseline.language);
         self.localizer.set_language(language);
         self.settings.language = language.id().to_owned();
@@ -208,7 +214,7 @@ impl Game {
                         .to_owned(),
                 );
             }
-            "results" => {
+            "results" | "results_large" => {
                 // A completed mission with a special meter (most stat rows) so
                 // the results layout is exercised at its fullest.
                 self.session.result = Some(MissionReport {
