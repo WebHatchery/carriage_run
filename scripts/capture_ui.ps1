@@ -33,7 +33,7 @@ if ($AllScreens) {
         "title", "map", "map_late", "map_three_routes_last", "loadout", "loadout_full", "shop", "guards",
         "carriages", "cosmetics", "upgrades", "settings", "codex", "codexguards", "codexhazards",
         "credits", "gameplay", "bandit_gameplay", "courier_gameplay", "princess",
-        "bonebridge_gameplay", "bonebridge_crypt_gameplay", "pause", "shared_settings",
+        "prisoner_gameplay", "boss_gameplay", "expedition_gameplay", "bonebridge_gameplay", "bonebridge_crypt_gameplay", "pause", "shared_settings",
         "mission_settings", "results", "demo_end", "outfitter", "records", "journey",
         "journey_event", "journey_reward", "journey_win", "journey_loss", "confirm",
         "confirm_chassis", "confirm_replay", "confirm_abandon", "recovery"

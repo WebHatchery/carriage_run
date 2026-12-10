@@ -141,19 +141,19 @@ pub fn play_rect() -> Rect {
 }
 
 pub fn touch_steer_left_rect() -> Rect {
-    Rect::new(186.0, 520.0, 92.0, 64.0)
+    Rect::new(20.0, 630.0, 88.0, 64.0)
 }
 
 pub fn touch_steer_right_rect() -> Rect {
-    Rect::new(286.0, 520.0, 92.0, 64.0)
+    Rect::new(117.0, 630.0, 88.0, 64.0)
 }
 
 pub fn touch_brake_rect() -> Rect {
-    Rect::new(946.0, 520.0, 106.0, 64.0)
+    Rect::new(1034.0, 630.0, 108.0, 64.0)
 }
 
 pub fn touch_boost_rect() -> Rect {
-    Rect::new(1064.0, 520.0, 106.0, 64.0)
+    Rect::new(1152.0, 630.0, 108.0, 64.0)
 }
 
 pub fn touch_controls_contain(point: Vec2) -> bool {
@@ -189,15 +189,6 @@ pub fn draw_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
         Screen::Codex => draw_codex(&ctx, mouse, &mut actions),
         Screen::Cosmetics => cosmetics::draw_cosmetics(&ctx, mouse, &mut actions),
         Screen::Credits => draw_credits(&ctx, mouse, &mut actions),
-    }
-
-    if ctx.controller_connected {
-        draw_ui_text_ex(
-            "CONTROLLER  A: confirm  B: back  X: guard stance",
-            30.0,
-            LOGICAL_HEIGHT - 12.0,
-            TextStyle::new(12.0, MUTED).params(),
-        );
     }
 
     // A pending confirmation is a true modal: it draws over whatever screen is

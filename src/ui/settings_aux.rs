@@ -239,6 +239,14 @@ fn draw_runtime_preferences(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<
         mouse,
         actions,
     );
+    if ctx.controller_connected {
+        draw_ui_text_ex(
+            "Controller   A: confirm   B: back   X: guard stance",
+            panel.x + 18.0,
+            panel.bottom() - 18.0,
+            TextStyle::new(14.0, INK).params(),
+        );
+    }
 }
 
 fn runtime_columns(panel: Rect) -> [Rect; 2] {

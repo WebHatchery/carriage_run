@@ -8,19 +8,6 @@ fn overlaps(left: Rect, right: Rect) -> bool {
 }
 
 #[test]
-fn touch_controls_stay_inside_the_playfield_and_above_the_bottom_hud() {
-    for rect in [
-        touch_steer_left_rect(),
-        touch_steer_right_rect(),
-        touch_brake_rect(),
-        touch_boost_rect(),
-    ] {
-        assert!(rect.y >= PLAY_TOP);
-        assert!(rect.bottom() <= PLAY_BOTTOM);
-    }
-}
-
-#[test]
 fn touch_controls_do_not_overlap_each_other() {
     let controls = [
         touch_steer_left_rect(),

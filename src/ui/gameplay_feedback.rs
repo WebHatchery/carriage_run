@@ -1,6 +1,6 @@
 //! Mission feedback that is intentionally separate from the dense HUD module.
 
-use super::upgrade_visuals::{draw_panel_with_fill, GOLD, GOLD_SOFT, INK, MUTED, PANEL};
+use super::upgrade_visuals::{draw_panel_with_fill, GOLD, GOLD_SOFT, INK, PANEL};
 use super::{touch_boost_rect, touch_brake_rect, touch_steer_left_rect, touch_steer_right_rect};
 use crate::state::{Enemy, MissionRun};
 use macroquad::prelude::*;
@@ -21,60 +21,48 @@ pub(super) const FIRST_ROUTE_LESSONS: [&str; 7] = [
 ];
 pub(super) const ACTIVE_BREAKOUT_INSTRUCTION: &str = "BREAKOUT — Tap BRAKE or a guard";
 
-pub(super) fn draw_touch_controls(run: &MissionRun, colorblind_safe: bool) {
+pub(super) fn draw_touch_controls(run: &MissionRun, mouse: Vec2, colorblind_safe: bool) {
     let palette = crate::settings::colorblind_palette(colorblind_safe);
-    let info = Color::new(palette[3].0, palette[3].1, palette[3].2, 0.96);
-    let warning = Color::new(palette[1].0, palette[1].1, palette[1].2, 0.96);
-    for (rect, label, color) in [
-        (touch_steer_left_rect(), "LEFT", info),
-        (touch_steer_right_rect(), "RIGHT", info),
-        (touch_brake_rect(), "BRAKE", info),
-        (touch_boost_rect(), "BOOST", warning),
+    let active_color = Color::new(palette[3].0, palette[3].1, palette[3].2, 1.0);
+    for (rect, label, active) in [
+        (touch_steer_left_rect(), "LEFT", false),
+        (touch_steer_right_rect(), "RIGHT", false),
+        (touch_brake_rect(), "BRAKE", run.is_braking()),
+        (touch_boost_rect(), "BOOST", run.is_boosted()),
     ] {
-        draw_panel_with_fill(rect, color, true);
-        draw_text_centered_in_box(label, rect.x, rect.y + 18.0, rect.w, 28.0, 16.0, INK);
-    }
-    draw_ui_text_ex(
-        "Road controls",
-        186.0,
-        touch_steer_left_rect().y - 8.0,
-        macroquad_toolkit::prelude::TextStyle::new(12.0, MUTED).params(),
-    );
-    if run.is_in_night_stretch() {
+        let held = active || (rect.contains(mouse) && is_mouse_button_down(MouseButton::Left));
+        draw_panel_with_fill(
+            rect,
+            if held {
+                Color::new(0.12, 0.24, 0.19, 1.0)
+            } else {
+                super::upgrade_visuals::PANEL_ALT
+            },
+            held,
+        );
         draw_text_centered_in_box(
-            "NIGHT — lane visibility reduced",
-            440.0,
-            644.0,
-            260.0,
-            24.0,
-            13.0,
-            Color::new(0.64, 0.76, 1.0, 1.0),
+            label,
+            rect.x,
+            rect.y,
+            rect.w,
+            rect.h,
+            18.0,
+            if held { active_color } else { INK },
         );
     }
-    draw_guided_first_route(run);
 }
 
-fn draw_guided_first_route(run: &MissionRun) {
+pub(super) fn first_route_lesson(run: &MissionRun) -> Option<&'static str> {
     if run.mission_id != "muddy_road" || run.elapsed > 24.0 {
-        return;
+        return None;
     }
-    let index = ((run.elapsed / 3.2).floor() as usize).min(FIRST_ROUTE_LESSONS.len() - 1);
-    let rect = Rect::new(340.0, 242.0, 600.0, 46.0);
-    draw_panel_with_fill(rect, Color::new(0.05, 0.14, 0.16, 0.96), true);
-    draw_text_centered_in_box(
-        FIRST_ROUTE_LESSONS[index],
-        rect.x + 12.0,
-        rect.y + 11.0,
-        rect.w - 24.0,
-        24.0,
-        15.0,
-        INK,
-    );
+    let index = ((run.elapsed / 3.2) as usize).min(FIRST_ROUTE_LESSONS.len() - 1);
+    Some(FIRST_ROUTE_LESSONS[index])
 }
 
 pub(super) fn draw_boss_and_breakout(run: &MissionRun) {
     if let Some((name, phase, ratio)) = run.boss_status() {
-        let rect = Rect::new(390.0, 150.0, 500.0, 42.0);
+        let rect = Rect::new(390.0, 101.0, 500.0, 42.0);
         draw_panel_with_fill(rect, Color::new(0.20, 0.045, 0.04, 0.94), true);
         draw_ui_text_ex(
             &format!("{} · {}", name, phase),
@@ -92,7 +80,16 @@ pub(super) fn draw_boss_and_breakout(run: &MissionRun) {
         );
     }
     if let Some((progress, active)) = run.breakout_status() {
-        let rect = Rect::new(364.0, 202.0, 552.0, 34.0);
+        let rect = Rect::new(
+            364.0,
+            if run.boss_status().is_some() {
+                151.0
+            } else {
+                101.0
+            },
+            552.0,
+            34.0,
+        );
         draw_panel_with_fill(rect, Color::new(0.20, 0.12, 0.04, 0.92), active);
         draw_ui_text_ex(
             if active {
@@ -104,11 +101,11 @@ pub(super) fn draw_boss_and_breakout(run: &MissionRun) {
             rect.y + 22.0,
             macroquad_toolkit::prelude::TextStyle::new(14.0, GOLD).params(),
         );
-        draw_rectangle(rect.x + 190.0, rect.y + 12.0, 340.0, 9.0, PANEL);
+        draw_rectangle(rect.x + 260.0, rect.y + 12.0, 270.0, 9.0, PANEL);
         draw_rectangle(
-            rect.x + 190.0,
+            rect.x + 260.0,
             rect.y + 12.0,
-            340.0 * progress,
+            270.0 * progress,
             9.0,
             if active { GOLD } else { GOLD_SOFT },
         );

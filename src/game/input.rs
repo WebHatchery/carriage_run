@@ -15,9 +15,7 @@ impl Game {
             is_mouse_button_pressed(MouseButton::Left) && ui::touch_controls_contain(mouse);
         MissionInput {
             mouse,
-            // Touch controls now sit over the road instead of obscuring the
-            // bottom HUD. Do not also begin a carriage/guard drag when one is
-            // pressed; raw down/release state still finishes an existing drag.
+            // A driving control press must not start a guard drag.
             pressed: is_mouse_button_pressed(MouseButton::Left) && !touch_control_pressed,
             down: touch_down,
             released: is_mouse_button_released(MouseButton::Left),

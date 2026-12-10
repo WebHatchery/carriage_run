@@ -247,6 +247,14 @@ impl Game {
                 }
                 self.session.screen = Screen::DemoEnd;
             }
+            "prisoner_gameplay" => self.seed_capture_mission("prisoner_wagon", 0),
+            "boss_gameplay" => {
+                self.seed_capture_mission("kings_end", 0);
+            }
+            "expedition_gameplay" => {
+                self.seed_capture_mission("bandit_bend", 0);
+                self.session.journey = Some(mid_run_journey());
+            }
             "bandit_gameplay" => self.seed_capture_mission("bandit_bend", 0),
             "courier_gameplay" => self.seed_capture_mission("courier_deadline", 1),
             "bonebridge_gameplay" => self.seed_capture_mission("bonebridge_pass", 0),
