@@ -88,7 +88,7 @@ pub(super) fn draw_top_nav(
         ("Options", UiAction::OpenSettings, false),
     ];
     for (i, (label, action, active)) in nav.into_iter().enumerate() {
-        let tab = Rect::new(570.0 + i as f32 * 135.0, 16.0, 124.0, 56.0);
+        let tab = Rect::new(570.0 + i as f32 * 109.0, 16.0, 102.0, 56.0);
         let hovered = tab.contains_point(mouse);
         if active || hovered {
             draw_rectangle(
@@ -114,6 +114,19 @@ pub(super) fn draw_top_nav(
         if hovered && is_mouse_button_released(MouseButton::Left) {
             actions.push(action);
         }
+    }
+    draw_camp_menu_button(mouse, actions);
+}
+
+pub(super) fn draw_camp_menu_button(mouse: Vec2, actions: &mut Vec<UiAction>) {
+    if virtual_button(
+        Rect::new(1130.0, 16.0, 110.0, 56.0),
+        "Menu",
+        true,
+        ButtonTone::Secondary,
+        mouse,
+    ) {
+        actions.push(UiAction::OpenCampMenu);
     }
 }
 

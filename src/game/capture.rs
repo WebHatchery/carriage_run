@@ -191,6 +191,10 @@ impl Game {
                 self.session.open_map();
                 self.session.open_settings();
             }
+            "camp_menu" => {
+                self.session.open_loadout();
+                self.open_camp_menu();
+            }
             "codex" => self.session.open_codex(),
             "codexguards" => {
                 self.session.open_codex();

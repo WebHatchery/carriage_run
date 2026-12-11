@@ -11,6 +11,7 @@ use crate::data::{GameConfig, GameData, UpgradeDef};
 pub struct GameSession {
     pub campaign: CampaignState,
     pub screen: Screen,
+    pub camp_menu_open: bool,
     settings_origin: Option<Screen>,
     pub route_page: Option<usize>,
     pub mission: Option<MissionRun>,
@@ -28,6 +29,7 @@ impl GameSession {
         Self {
             campaign: CampaignState::new(config, first_mission_id),
             screen: Screen::Title,
+            camp_menu_open: false,
             settings_origin: None,
             route_page: None,
             mission: None,
@@ -45,6 +47,7 @@ impl GameSession {
         Self {
             campaign,
             screen: Screen::MissionMap,
+            camp_menu_open: false,
             settings_origin: None,
             route_page: None,
             mission: None,
@@ -204,6 +207,7 @@ impl GameSession {
     }
 
     pub fn return_title(&mut self) {
+        self.camp_menu_open = false;
         self.screen = Screen::Title;
         self.mission = None;
     }

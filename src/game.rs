@@ -35,7 +35,7 @@ pub struct Game {
     save_exists: bool,
     save_slots: Vec<String>,
     gamepad: GamepadInput,
-    pause_cursor: MenuCursor,
+    menu_cursor: MenuCursor,
     options_tab: ui::OptionsTab,
     controller_connected: bool,
     window_activity: WindowActivity,
@@ -138,7 +138,7 @@ impl Game {
             save_exists: false,
             save_slots: Vec::new(),
             gamepad: GamepadInput::new(),
-            pause_cursor: MenuCursor::new(ui::PAUSE_ITEMS.len()),
+            menu_cursor: MenuCursor::new(ui::session_menu_items(false).len()),
             options_tab: ui::OptionsTab::Gameplay,
             controller_connected: false,
             window_activity: WindowActivity::new(),
@@ -260,13 +260,13 @@ impl Game {
             tooltip: &self.tooltip,
             notice: self.notifications.get_notifications().last(),
             controller_connected: self.controller_connected,
-            pause_selection: self.pause_cursor.index(),
+            menu_selection: self.menu_cursor.index(),
             options_tab: self.options_tab,
         };
 
         let actions = ui::draw_game_ui(ctx);
         end_virtual_ui_frame();
-        if self.session.pending_confirm.is_some() {
+        if self.session.pending_confirm.is_some() || self.session.camp_menu_open {
             self.tooltip.borrow_mut().dismiss();
         } else {
             self.tooltip.borrow_mut().draw(
@@ -292,9 +292,14 @@ impl Game {
 
     fn pause_play(&mut self) {
         if self.session.screen == Screen::Playing {
-            self.pause_cursor.set_index(0);
+            self.menu_cursor = MenuCursor::new(ui::session_menu_items(false).len());
             self.session.pause_play();
         }
+    }
+
+    fn open_camp_menu(&mut self) {
+        self.menu_cursor = MenuCursor::new(ui::session_menu_items(true).len());
+        self.session.camp_menu_open = true;
     }
 
     pub fn request_exit(&mut self) {

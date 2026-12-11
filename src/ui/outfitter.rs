@@ -2,7 +2,7 @@
 //! expedition tokens to permanently unlock starting relics, then set out.
 
 use super::upgrade_visuals::{draw_panel, draw_section_label, GOLD as UI_GOLD, INK, MUTED};
-use super::widgets::{draw_menu_backdrop, virtual_button};
+use super::widgets::{draw_camp_menu_button, draw_menu_backdrop, virtual_button};
 use super::{UiAction, UiContext};
 use crate::state::Journey;
 use macroquad::prelude::*;
@@ -11,6 +11,7 @@ use macroquad_toolkit::ui::draw_ui_text_ex;
 
 pub(super) fn draw_outfitter(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
     draw_menu_backdrop(ctx.assets);
+    draw_camp_menu_button(mouse, actions);
     let campaign = &ctx.session.campaign;
     let panel = Rect::new(300.0, 40.0, 680.0, 660.0);
     draw_panel(panel, true);

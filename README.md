@@ -39,6 +39,10 @@ driving controls. Expedition choices and their consequences stay together.
 The Field Guide holds longer descriptions. Paging and navigation use visible
 buttons that work with a pointer or touch.
 
+Before setting out, the visible Menu opens a panel for saving to the active
+slot, loading that save, returning to the title, or exiting the game. Back
+closes the panel and keeps the current camp screen and route selection.
+
 Options uses the same Gameplay, Display & Controls, and Audio tabs from the
 title, camp, and pause menu at both supported window sizes. Difficulty and
 assists live under Gameplay, fullscreen and effects under Display & Controls,

@@ -2,7 +2,7 @@
 //! per-run seeds. Reached from the Outfitter.
 
 use super::upgrade_visuals::{draw_panel, draw_section_label, GOLD as UI_GOLD, INK, MUTED};
-use super::widgets::{draw_menu_backdrop, virtual_button};
+use super::widgets::{draw_camp_menu_button, draw_menu_backdrop, virtual_button};
 use super::{UiAction, UiContext};
 use macroquad::prelude::*;
 use macroquad_toolkit::prelude::*;
@@ -10,6 +10,7 @@ use macroquad_toolkit::ui::draw_ui_text_ex;
 
 pub(super) fn draw_records(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
     draw_menu_backdrop(ctx.assets);
+    draw_camp_menu_button(mouse, actions);
     let records = &ctx.session.campaign.expedition_records;
     let panel = Rect::new(300.0, 56.0, 680.0, 620.0);
     draw_panel(panel, true);

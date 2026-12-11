@@ -88,6 +88,10 @@ impl Game {
                 self.events.push(UiAction::DismissConfirm);
                 return;
             }
+            if self.session.camp_menu_open {
+                self.events.push(UiAction::CloseCampMenu);
+                return;
+            }
             match self.session.screen {
                 Screen::Playing => self.events.push(UiAction::PauseGame),
                 Screen::Paused => self.events.push(UiAction::ResumeGame),
@@ -98,11 +102,10 @@ impl Game {
             }
             return;
         }
-        if self.session.screen == Screen::Paused {
-            self.pause_cursor.navigate(menu_nav_vertical());
+        if self.session.camp_menu_open || self.session.screen == Screen::Paused {
+            self.navigate_session_menu(menu_nav_vertical());
             if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter) {
-                self.events
-                    .push(ui::PAUSE_ITEMS[self.pause_cursor.index()].1.clone());
+                self.choose_session_menu_item();
             }
             return;
         }
@@ -142,6 +145,10 @@ impl Game {
             }
             return;
         }
+        if self.session.camp_menu_open {
+            self.handle_camp_menu_gamepad(pad);
+            return;
+        }
 
         if pad.menu {
             match self.session.screen {
@@ -174,8 +181,7 @@ impl Game {
             return;
         }
         if self.session.screen == Screen::Paused {
-            self.pause_cursor
-                .navigate(i32::from(pad.down) - i32::from(pad.up));
+            self.navigate_session_menu(i32::from(pad.down) - i32::from(pad.up));
         }
         if pad.secondary && self.session.screen == Screen::Playing {
             if let Some(run) = &mut self.session.mission {
@@ -198,9 +204,7 @@ impl Game {
             Screen::Loadout => self.events.push(UiAction::BeginMission),
             Screen::Results => self.events.push(UiAction::OpenMap),
             Screen::DemoEnd => self.events.push(UiAction::RequestDemoReplay),
-            Screen::Paused => self
-                .events
-                .push(ui::PAUSE_ITEMS[self.pause_cursor.index()].1.clone()),
+            Screen::Paused => self.choose_session_menu_item(),
             Screen::Settings => self.events.push(UiAction::CloseSettings),
             Screen::Outfitter => self.events.push(UiAction::OpenLoadout),
             Screen::Records => self.events.push(UiAction::OpenOutfitter),
@@ -213,6 +217,35 @@ impl Game {
             | Screen::Guards
             | Screen::Upgrades
             | Screen::Journey => {}
+        }
+    }
+
+    fn handle_camp_menu_gamepad(&mut self, pad: GamepadFrame) {
+        if pad.cancel || pad.menu {
+            self.events.push(UiAction::CloseCampMenu);
+        } else {
+            self.navigate_session_menu(i32::from(pad.down) - i32::from(pad.up));
+            if pad.confirm {
+                self.choose_session_menu_item();
+            }
+        }
+    }
+
+    fn selected_menu_action(&self) -> &UiAction {
+        &ui::session_menu_items(self.session.camp_menu_open)[self.menu_cursor.index()].1
+    }
+
+    fn navigate_session_menu(&mut self, delta: i32) {
+        self.menu_cursor.navigate(delta);
+        if !self.save_exists && *self.selected_menu_action() == UiAction::Load {
+            self.menu_cursor.navigate(delta);
+        }
+    }
+
+    fn choose_session_menu_item(&mut self) {
+        let action = self.selected_menu_action().clone();
+        if self.save_exists || action != UiAction::Load {
+            self.events.push(action);
         }
     }
 }

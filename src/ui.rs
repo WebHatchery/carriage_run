@@ -19,9 +19,9 @@ mod mission_map;
 mod mission_map_art;
 mod options;
 mod outfitter;
-mod pause;
 mod records;
 mod results;
+mod session_menu;
 mod settings_aux;
 mod sprites;
 #[cfg(test)]
@@ -40,7 +40,7 @@ use macroquad_toolkit::notifications::Notification;
 use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::draw_ui_text_ex;
 pub(crate) use options::OptionsTab;
-pub(crate) use pause::PAUSE_ITEMS;
+pub(crate) use session_menu::session_menu_items;
 use std::cell::RefCell;
 use upgrade_visuals::{
     draw_crest, draw_panel, draw_section_label, GOLD as UI_GOLD, GOLD_SOFT, INK, MUTED,
@@ -75,6 +75,8 @@ pub enum UiAction {
     OpenCredits,
     SetCodexTab(crate::state::CodexTab),
     ReturnTitle,
+    OpenCampMenu,
+    CloseCampMenu,
     PauseGame,
     ResumeGame,
     SelectMission(String),
@@ -141,7 +143,7 @@ pub struct UiContext<'a> {
     pub tooltip: &'a RefCell<macroquad_toolkit::ui::HoverTooltip>,
     pub notice: Option<&'a Notification>,
     pub controller_connected: bool,
-    pub pause_selection: usize,
+    pub menu_selection: usize,
     pub options_tab: OptionsTab,
 }
 
@@ -177,7 +179,12 @@ pub fn touch_controls_contain(point: Vec2) -> bool {
 }
 
 pub fn draw_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
-    let mouse = ctx.ui.mouse_position();
+    let pointer = ctx.ui.mouse_position();
+    let mouse = if ctx.session.camp_menu_open {
+        vec2(-1.0, -1.0)
+    } else {
+        pointer
+    };
     let mut actions = Vec::new();
 
     let screen = ctx.session.screen;
@@ -191,7 +198,7 @@ pub fn draw_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
         Screen::Upgrades => upgrades::draw_upgrades(&ctx, mouse, &mut actions),
         Screen::Settings => options::draw_options(&ctx, mouse, &mut actions),
         Screen::Playing => gameplay::draw_gameplay(&ctx, mouse, &mut actions),
-        Screen::Paused => pause::draw_pause(&ctx, mouse, &mut actions),
+        Screen::Paused => session_menu::draw_pause(&ctx, mouse, &mut actions),
         Screen::Results => draw_results(&ctx, mouse, &mut actions),
         Screen::DemoEnd => demo_end::draw_demo_end(&ctx, mouse, &mut actions),
         Screen::Journey => journey::draw_journey(&ctx, mouse, &mut actions),
@@ -223,7 +230,10 @@ pub fn draw_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
     // screen beneath it.
     if let Some(prompt) = ctx.session.pending_confirm.clone() {
         actions.clear();
-        confirmation::draw_confirm_dialog(prompt, &ctx, mouse, &mut actions);
+        confirmation::draw_confirm_dialog(prompt, &ctx, pointer, &mut actions);
+    } else if ctx.session.camp_menu_open {
+        actions.clear();
+        session_menu::draw_session_menu(&ctx, pointer, &mut actions);
     }
 
     actions

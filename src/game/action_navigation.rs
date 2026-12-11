@@ -66,7 +66,17 @@ impl Game {
             UiAction::OpenOutfitter => self.session.open_outfitter(),
             UiAction::OpenRecords => self.session.open_records(),
             UiAction::SetCodexTab(tab) => self.session.set_codex_tab(*tab),
-            UiAction::ReturnTitle => self.session.return_title(),
+            UiAction::OpenCampMenu => self.open_camp_menu(),
+            UiAction::CloseCampMenu => self.session.camp_menu_open = false,
+            UiAction::ReturnTitle => {
+                if self.session.camp_menu_open {
+                    if let Err(error) = self.flush_for_shutdown() {
+                        self.notifications.warning(format!("Save failed: {error}"));
+                        return true;
+                    }
+                }
+                self.session.return_title();
+            }
             UiAction::PauseGame => self.pause_play(),
             UiAction::ResumeGame => self.session.resume_play(),
             UiAction::ExitGame => {
