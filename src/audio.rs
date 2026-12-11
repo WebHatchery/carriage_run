@@ -1,123 +1,165 @@
-//! Event-driven audio boundary. Sound files are optional so a missing release
-//! audio pack never prevents the simulation from booting.
+//! Event-driven audio boundary. Every sound is synthesized at startup (see
+//! [`sounds`]) so a missing audio pack never prevents the game from booting.
+//!
+//! Two loops run underneath the effects: the travel music on the title, map,
+//! camp and road, and a road ambience (hooves, wheels, wind) while driving.
+
+mod observer;
+mod sounds;
 
 use crate::settings::RuntimeSettings;
-use crate::state::Screen;
+use crate::state::{MissionRun, Screen};
 use macroquad::audio::PlaySoundParams;
 use macroquad_toolkit::audio::SoundManager;
-use macroquad_toolkit::synth::{render_wav, SynthConfig, Voice, Wave};
+pub use observer::MissionSoundObserver;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AudioCue {
     UiConfirm,
     UiCancel,
-    UiHover,
-    Hit,
+    Shot,
+    Spell,
+    Swing,
+    EnemyDown,
     CarriageImpact,
+    GuardHurt,
+    GuardDown,
     Hazard,
+    WaveHorn,
     BossTelegraph,
+    BossSlam,
+    BossPhase,
+    Repair,
     Victory,
     Defeat,
     Music,
+    RoadAmbience,
+}
+
+/// A looping bed whose volume follows the music slider.
+#[derive(Debug, Clone, Copy)]
+struct LoopTrack {
+    cue: AudioCue,
+    gain: f32,
+    playing: bool,
+}
+
+impl LoopTrack {
+    const fn new(cue: AudioCue, gain: f32) -> Self {
+        Self {
+            cue,
+            gain,
+            playing: false,
+        }
+    }
 }
 
 pub struct GameAudio {
     pub manager: SoundManager<AudioCue>,
     page_focused: bool,
-    music_started: bool,
+    music: LoopTrack,
+    ambience: LoopTrack,
+    observer: MissionSoundObserver,
 }
 
 impl GameAudio {
-    const MUSIC_GAIN: f32 = 0.26;
-
     pub fn new() -> Self {
         Self {
             manager: SoundManager::new(),
             page_focused: true,
-            music_started: false,
+            music: LoopTrack::new(AudioCue::Music, 0.30),
+            ambience: LoopTrack::new(AudioCue::RoadAmbience, 0.38),
+            observer: MissionSoundObserver::default(),
         }
     }
 
     pub async fn load_generated(&mut self) {
-        let config = SynthConfig {
-            sample_rate: 22_050,
-            master_gain: 0.20,
-        };
         for cue in AudioCue::all_effects() {
-            let bytes = render_wav(&voices_for(cue), &config, cue as u64 + 0x00CA_771E);
+            let bytes = sounds::encode(&sounds::effect_samples(cue));
             let _ = self.manager.load_sound_bytes(cue, &bytes).await;
         }
-        let music = render_wav(
-            &[
-                Voice::tone(0.0, 1.4, 196.0, 0.14).wave(Wave::Triangle),
-                Voice::tone(0.0, 1.4, 247.0, 0.10).wave(Wave::Triangle),
-                Voice::tone(1.5, 1.4, 220.0, 0.14).wave(Wave::Triangle),
-                Voice::tone(1.5, 1.4, 277.0, 0.10).wave(Wave::Triangle),
-            ],
-            &SynthConfig {
-                sample_rate: 22_050,
-                master_gain: 0.10,
-            },
-            0xCA77_1A6E,
-        );
+        let music = sounds::encode(&sounds::music_samples());
         let _ = self.manager.load_sound_bytes(AudioCue::Music, &music).await;
+        let road = sounds::encode(&sounds::ambience_samples());
+        let _ = self
+            .manager
+            .load_sound_bytes(AudioCue::RoadAmbience, &road)
+            .await;
     }
 
     pub fn set_screen(&mut self, screen: Screen) {
-        let wants_music = screen_wants_music(screen);
-        if !wants_music && self.music_started {
-            self.manager.stop_raw(AudioCue::Music);
-            self.music_started = false;
-        }
-        if wants_music && !self.music_started {
-            self.manager.play_raw(
-                AudioCue::Music,
-                PlaySoundParams {
-                    looped: true,
-                    volume: self.music_volume(),
-                },
-            );
-            self.music_started = true;
+        let music = screen_wants_music(screen);
+        let road = screen_wants_road(screen);
+        let volume = self.bed_volume();
+        Self::sync_loop(&self.manager, &mut self.music, music, volume);
+        Self::sync_loop(&self.manager, &mut self.ambience, road, volume);
+    }
+
+    /// Play cues for whatever changed on the road since last frame.
+    pub fn observe_mission(
+        &mut self,
+        run: Option<&MissionRun>,
+        dt: f32,
+        settings: &RuntimeSettings,
+    ) {
+        for (cue, gain) in self.observer.observe(run, dt) {
+            self.combat(cue, gain, settings);
         }
     }
 
     pub fn set_page_focused(&mut self, focused: bool, settings: &RuntimeSettings) {
         self.page_focused = focused;
         self.manager.visible = settings.audio_visible(focused);
-        self.sync_music_volume();
+        self.sync_volumes();
     }
 
     pub fn apply_settings(&mut self, settings: &RuntimeSettings) {
         self.manager.sfx_volume = settings.display.effective_sfx_volume();
         self.manager.music_volume = settings.display.effective_music_volume();
         self.manager.visible = settings.audio_visible(self.page_focused);
-        self.sync_music_volume();
+        self.sync_volumes();
     }
 
-    pub fn ui(&self, cue: AudioCue, settings: &RuntimeSettings) {
-        self.manager
-            .play_sfx(cue, settings.display.effective_sfx_volume());
+    /// The manager already scales effects by the effects slider.
+    pub fn ui(&self, cue: AudioCue, _settings: &RuntimeSettings) {
+        self.manager.play_sfx(cue, 1.0);
     }
 
-    pub fn combat(&self, cue: AudioCue, intensity: f32, settings: &RuntimeSettings) {
-        self.manager.play_sfx(
-            cue,
-            intensity.clamp(0.0, 1.0) * settings.display.effective_sfx_volume(),
-        );
+    pub fn combat(&self, cue: AudioCue, intensity: f32, _settings: &RuntimeSettings) {
+        self.manager.play_sfx(cue, intensity.clamp(0.0, 1.0));
     }
 
-    fn music_volume(&self) -> f32 {
+    fn bed_volume(&self) -> f32 {
         if self.manager.visible {
-            self.manager.music_volume * Self::MUSIC_GAIN
+            self.manager.music_volume
         } else {
             0.0
         }
     }
 
-    fn sync_music_volume(&self) {
-        if self.music_started {
-            self.manager
-                .set_raw_volume(AudioCue::Music, self.music_volume());
+    fn sync_loop(manager: &SoundManager<AudioCue>, track: &mut LoopTrack, wanted: bool, bed: f32) {
+        if !wanted && track.playing {
+            manager.stop_raw(track.cue);
+            track.playing = false;
+        }
+        if wanted && !track.playing {
+            manager.play_raw(
+                track.cue,
+                PlaySoundParams {
+                    looped: true,
+                    volume: bed * track.gain,
+                },
+            );
+            track.playing = true;
+        }
+    }
+
+    fn sync_volumes(&self) {
+        let bed = self.bed_volume();
+        for track in [self.music, self.ambience] {
+            if track.playing {
+                self.manager.set_raw_volume(track.cue, bed * track.gain);
+            }
         }
     }
 }
@@ -129,40 +171,32 @@ fn screen_wants_music(screen: Screen) -> bool {
     )
 }
 
+/// The road ambience plays only while actually driving.
+fn screen_wants_road(screen: Screen) -> bool {
+    screen == Screen::Playing
+}
+
 impl AudioCue {
-    fn all_effects() -> [Self; 9] {
+    fn all_effects() -> [Self; 17] {
         [
             Self::UiConfirm,
             Self::UiCancel,
-            Self::UiHover,
-            Self::Hit,
+            Self::Shot,
+            Self::Spell,
+            Self::Swing,
+            Self::EnemyDown,
             Self::CarriageImpact,
+            Self::GuardHurt,
+            Self::GuardDown,
             Self::Hazard,
+            Self::WaveHorn,
             Self::BossTelegraph,
+            Self::BossSlam,
+            Self::BossPhase,
+            Self::Repair,
             Self::Victory,
             Self::Defeat,
         ]
-    }
-}
-
-fn voices_for(cue: AudioCue) -> Vec<Voice> {
-    match cue {
-        AudioCue::UiConfirm => vec![Voice::tone(0.0, 0.10, 760.0, 0.45)],
-        AudioCue::UiCancel => vec![Voice::tone(0.0, 0.12, 320.0, 0.40)],
-        AudioCue::UiHover => vec![Voice::tone(0.0, 0.06, 1_180.0, 0.20)],
-        AudioCue::Hit => vec![Voice::tone(0.0, 0.08, 220.0, 0.35).wave(Wave::Noise)],
-        AudioCue::CarriageImpact => {
-            vec![Voice::tone(0.0, 0.18, 110.0, 0.50).wave(Wave::Noise)]
-        }
-        AudioCue::Hazard => vec![Voice::tone(0.0, 0.22, 180.0, 0.35).glide(80.0)],
-        AudioCue::BossTelegraph => vec![Voice::tone(0.0, 0.32, 160.0, 0.42).glide(420.0)],
-        AudioCue::Victory => vec![
-            Voice::tone(0.0, 0.20, 523.0, 0.35),
-            Voice::tone(0.16, 0.24, 659.0, 0.35),
-            Voice::tone(0.34, 0.36, 784.0, 0.38),
-        ],
-        AudioCue::Defeat => vec![Voice::tone(0.0, 0.38, 260.0, 0.40).glide(100.0)],
-        AudioCue::Music => Vec::new(),
     }
 }
 

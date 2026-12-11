@@ -13,7 +13,7 @@ mod session;
 #[cfg(any(debug_assertions, test))]
 mod validation;
 
-pub use boss::{BossEvent, BossState};
+pub use boss::{BossEvent, BossPhase, BossState};
 pub use entities::*;
 pub use equipment::*;
 pub use journey::{ExpeditionRecords, ExpeditionRunSummary, Journey, LegOption, LegReward};

@@ -6,8 +6,19 @@ use crate::ui::UiAction;
 
 impl Game {
     pub(super) fn apply_action(&mut self, action: UiAction) {
-        self.audio
-            .ui(crate::audio::AudioCue::UiConfirm, &self.settings);
+        let cue = if matches!(
+            action,
+            UiAction::CloseSettings
+                | UiAction::CloseCampMenu
+                | UiAction::ReturnTitle
+                | UiAction::DismissConfirm
+                | UiAction::PauseGame
+        ) {
+            crate::audio::AudioCue::UiCancel
+        } else {
+            crate::audio::AudioCue::UiConfirm
+        };
+        self.audio.ui(cue, &self.settings);
         if crate::release_mode::is_demo()
             && matches!(
                 &action,

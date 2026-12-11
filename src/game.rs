@@ -210,7 +210,10 @@ impl Game {
         self.handle_gamepad(pad);
         let input = self.capture_mission_input(pad);
 
-        if let Some(report) = self.session.update_play(&self.data, dt, input) {
+        let report = self.session.update_play(&self.data, dt, input);
+        self.audio
+            .observe_mission(self.session.mission.as_ref(), dt, &self.settings);
+        if let Some(report) = report {
             if report.success {
                 self.notifications.success(format!(
                     "{} complete: {} gold",
