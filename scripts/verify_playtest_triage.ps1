@@ -1,7 +1,6 @@
 <# Verifies successful explicit grouping and guarded high-severity deferral. #>
 $ErrorActionPreference = "Stop"
-$gameDir = Split-Path -Parent $PSScriptRoot
-$templatePath = Join-Path $gameDir "docs\PC_DEMO_PLAYTEST_REPORT_TEMPLATE.json"
+$templatePath = Join-Path $PSScriptRoot "fixtures\PC_DEMO_PLAYTEST_REPORT_TEMPLATE.json"
 $triageScript = Join-Path $PSScriptRoot "triage_playtest_reports.ps1"
 $tempBase = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
 $tempRoot = [IO.Path]::GetFullPath((Join-Path $tempBase "carriage_run_triage_$([Guid]::NewGuid().ToString('N'))"))

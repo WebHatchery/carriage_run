@@ -37,7 +37,7 @@ fn option_a_balance_matrix_covers_every_route_and_difficulty() {
 
     for mission_id in crate::release_mode::DEMO_MISSION_IDS {
         let mission = data.missions.get(mission_id).unwrap();
-        for route_index in 0..mission.route_choices.len() {
+        for (route_index, route) in mission.route_choices.iter().enumerate() {
             for difficulty in difficulties {
                 let mut summary = Summary::default();
                 for policy in policies {
@@ -72,20 +72,20 @@ fn option_a_balance_matrix_covers_every_route_and_difficulty() {
                         summary.wins >= 7,
                         "standard demo route {} / {} fell below the deterministic completion corridor",
                         mission_id,
-                        mission.route_choices[route_index].id
+                        route.id
                     );
                     assert!(
                         summary.elapsed / count >= 30.0,
                         "standard demo route {} / {} became too short to showcase its mechanics",
                         mission_id,
-                        mission.route_choices[route_index].id
+                        route.id
                     );
                 }
                 writeln!(
                     csv,
                     "{},{},{},{},{},{:.3},{:.1},{:.1},{:.1},{:.1},{:.1},{:.1}",
                     mission_id,
-                    mission.route_choices[route_index].id,
+                    route.id,
                     difficulty.id(),
                     summary.runs,
                     summary.wins,
