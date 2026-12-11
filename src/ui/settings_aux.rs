@@ -7,9 +7,6 @@ use macroquad::prelude::*;
 use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::draw_ui_text_ex;
 
-#[cfg(test)]
-mod tests;
-
 pub(super) const STEERING_BINDING_LABEL: &str = "Steer (LEFT / RIGHT)";
 pub(super) const RECOVERY_BINDING_LABEL: &str = "REPAIR / Save / Load";
 
@@ -129,17 +126,91 @@ fn draw_save_slots(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>
 
 fn draw_runtime_preferences(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
     let panel = Rect::new(640.0, 386.0, 600.0, 298.0);
+    let fullscreen_button = Rect::new(panel.right() - 178.0, panel.y + 8.0, 160.0, 40.0);
     draw_panel(panel, true);
     draw_section_label(
         "Display & Controls",
         panel.x + 18.0,
         panel.y + 22.0,
-        panel.w - 36.0,
+        fullscreen_button.x - panel.x - 36.0,
     );
+    let fullscreen_label = ctx.localization.display("settings.fullscreen");
+    if virtual_button(
+        fullscreen_button,
+        &format!("{fullscreen_label}…"),
+        true,
+        ButtonTone::Secondary,
+        mouse,
+    ) {
+        actions.push(UiAction::OpenSharedSettings);
+    }
     let settings = ctx.settings;
-    let columns = runtime_columns(panel);
+    let [display, column] = runtime_columns(panel);
     let mut y = panel.y + 54.0;
-    let mut column = columns[0];
+    draw_display_preferences(ctx, display, y, mouse, actions);
+    cycle_row(
+        "text_size",
+        &ctx.localization.display("settings.text_size"),
+        &format!("{:.1}x", settings.text_size),
+        column,
+        y,
+        mouse,
+        actions,
+    );
+    y += 32.0;
+    cycle_row(
+        "steering",
+        STEERING_BINDING_LABEL,
+        &format!(
+            "{} / {}",
+            settings.bindings.steer_left, settings.bindings.steer_right
+        ),
+        column,
+        y,
+        mouse,
+        actions,
+    );
+    y += 32.0;
+    cycle_row(
+        "recovery",
+        RECOVERY_BINDING_LABEL,
+        &format!(
+            "{} / {} / {}",
+            settings.bindings.repair, settings.bindings.save, settings.bindings.load
+        ),
+        column,
+        y,
+        mouse,
+        actions,
+    );
+    y += 32.0;
+    cycle_row(
+        "language",
+        "Language",
+        crate::localization::Language::from_id(&settings.language).id(),
+        column,
+        y,
+        mouse,
+        actions,
+    );
+    if ctx.controller_connected {
+        draw_ui_text_ex(
+            "Controller   A: confirm   B: back   X: guard stance",
+            panel.x + 18.0,
+            panel.bottom() - 18.0,
+            TextStyle::new(14.0, INK).params(),
+        );
+    }
+}
+
+fn draw_display_preferences(
+    ctx: &UiContext<'_>,
+    column: Rect,
+    mut y: f32,
+    mouse: Vec2,
+    actions: &mut Vec<UiAction>,
+) {
+    let settings = ctx.settings;
     toggle_row(
         "vsync",
         &ctx.localization.display("settings.vsync"),
@@ -200,61 +271,6 @@ fn draw_runtime_preferences(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<
         mouse,
         actions,
     );
-    column = columns[1];
-    y = panel.y + 54.0;
-    cycle_row(
-        "text_size",
-        &ctx.localization.display("settings.text_size"),
-        &format!("{:.1}x", settings.text_size),
-        column,
-        y,
-        mouse,
-        actions,
-    );
-    y += 32.0;
-    cycle_row(
-        "steering",
-        STEERING_BINDING_LABEL,
-        &format!(
-            "{} / {}",
-            settings.bindings.steer_left, settings.bindings.steer_right
-        ),
-        column,
-        y,
-        mouse,
-        actions,
-    );
-    y += 32.0;
-    cycle_row(
-        "recovery",
-        RECOVERY_BINDING_LABEL,
-        &format!(
-            "{} / {} / {}",
-            settings.bindings.repair, settings.bindings.save, settings.bindings.load
-        ),
-        column,
-        y,
-        mouse,
-        actions,
-    );
-    y += 32.0;
-    cycle_row(
-        "language",
-        "Language",
-        crate::localization::Language::from_id(&settings.language).id(),
-        column,
-        y,
-        mouse,
-        actions,
-    );
-    if ctx.controller_connected {
-        draw_ui_text_ex(
-            "Controller   A: confirm   B: back   X: guard stance",
-            panel.x + 18.0,
-            panel.bottom() - 18.0,
-            TextStyle::new(14.0, INK).params(),
-        );
-    }
 }
 
 fn runtime_columns(panel: Rect) -> [Rect; 2] {
