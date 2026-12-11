@@ -34,7 +34,8 @@ if ($AllScreens) {
         "carriages", "cosmetics", "upgrades", "settings", "codex", "codexguards", "codexhazards",
         "credits", "gameplay", "bandit_gameplay", "courier_gameplay", "princess",
         "prisoner_gameplay", "prisoner_breakout", "boss_gameplay", "expedition_gameplay",
-        "bonebridge_gameplay", "bonebridge_crypt_gameplay", "pause", "shared_settings",
+        "bonebridge_gameplay", "bonebridge_crypt_gameplay", "pause", "options_audio",
+        "options_display", "options_saves",
         "mission_settings", "results", "results_large", "demo_end", "outfitter", "records", "journey",
         "journey_event", "journey_reward", "journey_win", "journey_loss", "confirm",
         "confirm_chassis", "confirm_replay", "confirm_abandon", "recovery"

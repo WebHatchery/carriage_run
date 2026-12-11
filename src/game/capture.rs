@@ -8,8 +8,8 @@ use crate::state::{
     CodexTab, ConfirmPrompt, ExpeditionRunSummary, Journey, MissionInput, MissionRecord,
     MissionReport, MissionRun, Screen,
 };
+use crate::ui::OptionsTab;
 use macroquad::prelude::vec2;
-use macroquad_toolkit::menu;
 
 #[cfg(test)]
 mod tests;
@@ -31,7 +31,7 @@ impl Game {
 
     /// Seed a specific scene for the screenshot harness.
     pub fn begin_capture_scene(&mut self, scene: &str, baseline: &CaptureBaseline) {
-        menu::close();
+        self.options_tab = OptionsTab::Gameplay;
         self.events.drain().for_each(drop);
         self.notifications = macroquad_toolkit::notifications::NotificationManager::new();
         *self.tooltip.get_mut() = macroquad_toolkit::ui::HoverTooltip::new();
@@ -187,7 +187,10 @@ impl Game {
                 self.session.campaign.reinforced_kits = 2;
                 self.session.open_shop();
             }
-            "settings" => self.session.open_settings(),
+            "settings" => {
+                self.session.open_map();
+                self.session.open_settings();
+            }
             "codex" => self.session.open_codex(),
             "codexguards" => {
                 self.session.open_codex();
@@ -200,13 +203,24 @@ impl Game {
             "cosmetics" => self.session.open_cosmetics(),
             "pause" | "mission_settings" => {
                 self.seed_capture_mission("bandit_bend", 0);
-                if scene == "pause" {
-                    menu::open();
-                } else {
+                self.pause_play();
+                if scene == "mission_settings" {
                     self.session.open_settings();
                 }
             }
-            "shared_settings" => menu::open_settings(),
+            "options_audio" | "options_display" => {
+                self.session.open_settings();
+                self.options_tab = if scene == "options_audio" {
+                    OptionsTab::Audio
+                } else {
+                    OptionsTab::Display
+                };
+            }
+            "options_saves" => {
+                self.session.open_map();
+                self.session.open_settings();
+                self.options_tab = OptionsTab::SaveSlots;
+            }
             "credits" => self.session.open_credits(),
             "recovery" => {
                 self.startup_error = Some(

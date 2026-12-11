@@ -4,7 +4,7 @@ use super::Game;
 use crate::state::{ConfirmPrompt, MissionInput, Screen};
 use crate::ui::{self, UiAction};
 use macroquad::prelude::*;
-use macroquad_toolkit::input::GamepadFrame;
+use macroquad_toolkit::input::{menu_nav_vertical, GamepadFrame};
 use macroquad_toolkit::ui::virtual_mouse_position;
 
 impl Game {
@@ -83,43 +83,40 @@ impl Game {
     }
 
     pub(super) fn handle_global_keys(&mut self) {
-        if is_key_pressed(self.settings.bindings.key("save")) {
-            self.events.push(UiAction::Save);
-        }
-        if is_key_pressed(self.settings.bindings.key("load")) {
-            self.events.push(UiAction::Load);
-        }
-        // Escape backs out of confirmations and sub-screens; during a run and
-        // on the title it is left for the shared pause menu.
-        let leaves_screen = self.session.pending_confirm.is_some()
-            || !matches!(
-                self.session.screen,
-                Screen::Playing | Screen::Journey | Screen::Title
-            );
-        if leaves_screen && macroquad_toolkit::menu::take_escape() {
+        if is_key_pressed(KeyCode::Escape) {
             if self.session.pending_confirm.is_some() {
                 self.events.push(UiAction::DismissConfirm);
                 return;
             }
             match self.session.screen {
-                Screen::Results => self.events.push(UiAction::OpenMap),
-                Screen::DemoEnd => self.events.push(UiAction::ReturnTitle),
-                Screen::Settings if self.session.mission.is_some() => {
-                    self.events.push(UiAction::ResumeGame)
+                Screen::Playing => self.events.push(UiAction::PauseGame),
+                Screen::Paused => self.events.push(UiAction::ResumeGame),
+                Screen::Settings if self.session.settings_origin() == Some(Screen::Paused) => {
+                    self.events.push(UiAction::CloseSettings)
                 }
-                Screen::Loadout
-                | Screen::Shop
-                | Screen::Carriages
-                | Screen::Guards
-                | Screen::Upgrades
-                | Screen::Settings => self.events.push(UiAction::OpenMap),
-                Screen::Outfitter => self.events.push(UiAction::OpenLoadout),
-                Screen::Records => self.events.push(UiAction::OpenOutfitter),
-                Screen::MissionMap => self.events.push(UiAction::ReturnTitle),
-                Screen::Codex => self.events.push(UiAction::ReturnTitle),
-                Screen::Cosmetics | Screen::Credits => self.events.push(UiAction::ReturnTitle),
-                Screen::Playing | Screen::Journey | Screen::Title => {}
+                _ => {}
             }
+            return;
+        }
+        if self.session.screen == Screen::Paused {
+            self.pause_cursor.navigate(menu_nav_vertical());
+            if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter) {
+                self.events
+                    .push(ui::PAUSE_ITEMS[self.pause_cursor.index()].1.clone());
+            }
+            return;
+        }
+        if matches!(
+            self.session.settings_origin(),
+            Some(Screen::Title | Screen::Paused)
+        ) {
+            return;
+        }
+        if is_key_pressed(self.settings.bindings.key("save")) {
+            self.events.push(UiAction::Save);
+        }
+        if is_key_pressed(self.settings.bindings.key("load")) {
+            self.events.push(UiAction::Load);
         }
     }
 
@@ -149,6 +146,8 @@ impl Game {
         if pad.menu {
             match self.session.screen {
                 Screen::Playing => self.events.push(UiAction::PauseGame),
+                Screen::Paused => self.events.push(UiAction::ResumeGame),
+                Screen::Settings => self.events.push(UiAction::CloseSettings),
                 _ => self.events.push(UiAction::OpenSettings),
             }
             return;
@@ -156,17 +155,15 @@ impl Game {
         if pad.cancel {
             match self.session.screen {
                 Screen::Playing => self.events.push(UiAction::PauseGame),
+                Screen::Paused => self.events.push(UiAction::ResumeGame),
                 Screen::Results => self.events.push(UiAction::OpenMap),
                 Screen::DemoEnd => self.events.push(UiAction::ReturnTitle),
-                Screen::Settings if self.session.mission.is_some() => {
-                    self.events.push(UiAction::ResumeGame)
-                }
+                Screen::Settings => self.events.push(UiAction::CloseSettings),
                 Screen::Loadout
                 | Screen::Shop
                 | Screen::Carriages
                 | Screen::Guards
-                | Screen::Upgrades
-                | Screen::Settings => self.events.push(UiAction::OpenMap),
+                | Screen::Upgrades => self.events.push(UiAction::OpenMap),
                 Screen::Outfitter => self.events.push(UiAction::OpenLoadout),
                 Screen::Records => self.events.push(UiAction::OpenOutfitter),
                 Screen::MissionMap | Screen::Codex | Screen::Cosmetics | Screen::Credits => {
@@ -175,6 +172,10 @@ impl Game {
                 Screen::Journey | Screen::Title => {}
             }
             return;
+        }
+        if self.session.screen == Screen::Paused {
+            self.pause_cursor
+                .navigate(i32::from(pad.down) - i32::from(pad.up));
         }
         if pad.secondary && self.session.screen == Screen::Playing {
             if let Some(run) = &mut self.session.mission {
@@ -197,11 +198,10 @@ impl Game {
             Screen::Loadout => self.events.push(UiAction::BeginMission),
             Screen::Results => self.events.push(UiAction::OpenMap),
             Screen::DemoEnd => self.events.push(UiAction::RequestDemoReplay),
-            Screen::Settings => self.events.push(if self.session.mission.is_some() {
-                UiAction::ResumeGame
-            } else {
-                UiAction::OpenMap
-            }),
+            Screen::Paused => self
+                .events
+                .push(ui::PAUSE_ITEMS[self.pause_cursor.index()].1.clone()),
+            Screen::Settings => self.events.push(UiAction::CloseSettings),
             Screen::Outfitter => self.events.push(UiAction::OpenLoadout),
             Screen::Records => self.events.push(UiAction::OpenOutfitter),
             Screen::Codex | Screen::Cosmetics | Screen::Credits => {

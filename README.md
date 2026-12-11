@@ -39,6 +39,14 @@ driving controls. Expedition choices and their consequences stay together.
 The Field Guide holds longer descriptions. Paging and navigation use visible
 buttons that work with a pointer or touch.
 
+Options uses the same Gameplay, Display & Controls, and Audio tabs from the
+title, camp, and pause menu at both supported window sizes. Difficulty and
+assists live under Gameplay, fullscreen and effects under Display & Controls,
+and volume and background mute under Audio. Changes take effect as you make
+them. Back returns to the screen that opened Options. Save Slots is available
+from camp. During a route, Escape and the visible Pause button open the pause
+menu, where Resume returns to the road.
+
 ## Run
 
 ```powershell

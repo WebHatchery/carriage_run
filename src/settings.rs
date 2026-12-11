@@ -12,6 +12,13 @@ fn legacy_resolution_settings_version() -> u8 {
     0
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VolumeGroup {
+    Master,
+    Music,
+    Effects,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum DragPreference {
@@ -88,7 +95,10 @@ pub struct RuntimeSettings {
     pub fps_cap: u32,
     pub colorblind_safe: bool,
     pub text_size: f32,
-    pub reduced_motion: bool,
+    #[serde(default, rename = "reduced_motion", skip_serializing)]
+    legacy_reduced_motion: bool,
+    #[serde(default)]
+    unified_display_preferences: bool,
     pub drag_preference: DragPreference,
     pub bindings: KeyBindings,
     pub language: String,
@@ -104,7 +114,8 @@ impl Default for RuntimeSettings {
             fps_cap: 60,
             colorblind_safe: false,
             text_size: 1.0,
-            reduced_motion: false,
+            legacy_reduced_motion: false,
+            unified_display_preferences: true,
             drag_preference: DragPreference::Hold,
             bindings: KeyBindings::default(),
             language: "en".to_owned(),
@@ -115,8 +126,20 @@ impl Default for RuntimeSettings {
 impl RuntimeSettings {
     pub fn load(game_name: &str) -> Self {
         let mut settings: Self =
-            macroquad_toolkit::persistence::load_json_key(game_name, SETTINGS_KEY)
-                .unwrap_or_default();
+            macroquad_toolkit::persistence::load_json_key(game_name, SETTINGS_KEY).unwrap_or_else(
+                |_| Self {
+                    unified_display_preferences: false,
+                    ..Self::default()
+                },
+            );
+        if !settings.unified_display_preferences {
+            // Older builds loaded shared preferences over the game's display defaults.
+            settings.display.reduced_motion = settings.legacy_reduced_motion;
+            if let Ok(display) = GameSettings::load_with_defaults(game_name, &settings.display) {
+                settings.display = display;
+            }
+            settings.unified_display_preferences = true;
+        }
         settings.sanitize();
         if settings.resolution_settings_version < CURRENT_RESOLUTION_SETTINGS_VERSION {
             settings.resolution = DEFAULT_RESOLUTION.to_owned();
@@ -145,19 +168,9 @@ impl RuntimeSettings {
         }
     }
 
-    /// Adopt the shared settings page's preferences (volume, fullscreen,
-    /// motion); this struct keeps only Carriage Run's own options.
-    pub fn adopt_shared(&mut self, shared: GameSettings) {
-        self.reduced_motion = shared.reduced_motion;
-        self.display = shared;
-    }
-
     pub fn apply(&self) {
-        let mut display = self.display.clone();
-        display.reduced_motion = self.reduced_motion;
-        // The shared menu owns fullscreen, including browser gesture handling.
-        display.apply_effects();
-        macroquad_toolkit::ui::set_ui_scale(display.ui_scale);
+        self.display.apply_effects();
+        macroquad_toolkit::ui::set_ui_scale(self.display.ui_scale);
         macroquad_toolkit::ui::set_ui_text_scale(self.text_size * self.display.ui_text_scale);
     }
 

@@ -17,7 +17,9 @@ mod loadout;
 mod management;
 mod mission_map;
 mod mission_map_art;
+mod options;
 mod outfitter;
+mod pause;
 mod records;
 mod results;
 mod settings_aux;
@@ -37,6 +39,8 @@ use macroquad_toolkit::assets::AssetManager;
 use macroquad_toolkit::notifications::Notification;
 use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::draw_ui_text_ex;
+pub(crate) use options::OptionsTab;
+pub(crate) use pause::PAUSE_ITEMS;
 use std::cell::RefCell;
 use upgrade_visuals::{
     draw_crest, draw_panel, draw_section_label, GOLD as UI_GOLD, GOLD_SOFT, INK, MUTED,
@@ -64,8 +68,8 @@ pub enum UiAction {
     OpenGuards,
     OpenUpgrades,
     OpenSettings,
-    /// The shared toolkit settings page (volume, display, motion).
-    OpenSharedSettings,
+    CloseSettings,
+    SelectOptionsTab(OptionsTab),
     OpenCodex,
     OpenCosmetics,
     OpenCredits,
@@ -93,6 +97,7 @@ pub enum UiAction {
     SetDifficulty(String),
     ToggleRuntimeSetting(String),
     CycleRuntimeSetting(String),
+    AdjustVolume(crate::settings::VolumeGroup, i8),
     BeginMission,
     OpenOutfitter,
     OpenRecords,
@@ -136,6 +141,8 @@ pub struct UiContext<'a> {
     pub tooltip: &'a RefCell<macroquad_toolkit::ui::HoverTooltip>,
     pub notice: Option<&'a Notification>,
     pub controller_connected: bool,
+    pub pause_selection: usize,
+    pub options_tab: OptionsTab,
 }
 
 pub fn play_rect() -> Rect {
@@ -182,8 +189,9 @@ pub fn draw_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
         Screen::Carriages => carriages::draw_carriages(&ctx, mouse, &mut actions),
         Screen::Guards => management::draw_guards(&ctx, mouse, &mut actions),
         Screen::Upgrades => upgrades::draw_upgrades(&ctx, mouse, &mut actions),
-        Screen::Settings => management::draw_settings(&ctx, mouse, &mut actions),
+        Screen::Settings => options::draw_options(&ctx, mouse, &mut actions),
         Screen::Playing => gameplay::draw_gameplay(&ctx, mouse, &mut actions),
+        Screen::Paused => pause::draw_pause(&ctx, mouse, &mut actions),
         Screen::Results => draw_results(&ctx, mouse, &mut actions),
         Screen::DemoEnd => demo_end::draw_demo_end(&ctx, mouse, &mut actions),
         Screen::Journey => journey::draw_journey(&ctx, mouse, &mut actions),
@@ -339,7 +347,7 @@ fn draw_title(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
         ButtonTone::Secondary,
         mouse,
     ) {
-        actions.push(UiAction::OpenSharedSettings);
+        actions.push(UiAction::OpenSettings);
     }
     y += 54.0;
     if virtual_button(

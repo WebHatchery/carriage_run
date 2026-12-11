@@ -1,11 +1,10 @@
-//! Campaign management screens: shop, guard roster, settings, and pause menu.
+//! Campaign management screens: shop, guard roster, and gameplay options.
 
-use super::gameplay;
 use super::upgrade_visuals::{
     draw_panel, draw_panel_with_fill, GOLD as UI_GOLD, GOLD_SOFT, INK, MUTED, PANEL, PANEL_ALT,
 };
 use super::widgets::{draw_menu_backdrop, draw_top_nav, hover_tooltip, virtual_button};
-use super::{UiAction, UiContext, LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use super::{UiAction, UiContext};
 use crate::state::{DifficultyPreset, GuardKind};
 use macroquad::prelude::*;
 use macroquad_toolkit::prelude::*;
@@ -107,32 +106,6 @@ pub(super) fn draw_guards(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<Ui
             196.0,
         );
         draw_roster_guard_card(ctx, *kind, rect, mouse, actions);
-    }
-}
-
-pub(super) fn draw_settings(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    if ctx.session.mission.is_some() {
-        let mut ignored = Vec::new();
-        gameplay::draw_gameplay(ctx, mouse, &mut ignored);
-        draw_dim_overlay();
-        draw_settings_panel(
-            ctx,
-            mouse,
-            actions,
-            Rect::new(390.0, 66.0, 500.0, 600.0),
-            true,
-        );
-    } else {
-        draw_menu_backdrop(ctx.assets);
-        draw_top_nav(ctx, "Options", mouse, actions);
-        draw_settings_panel(
-            ctx,
-            mouse,
-            actions,
-            Rect::new(40.0, 112.0, 580.0, 572.0),
-            false,
-        );
-        super::settings_aux::draw_settings_aux(ctx, mouse, actions);
     }
 }
 
@@ -478,23 +451,14 @@ pub(super) fn draw_guard_portrait(
     super::gameplay_actors::draw_guard_icon(assets, kind, pos, enabled);
 }
 
-fn draw_settings_panel(
+pub(super) fn draw_gameplay_options(
     ctx: &UiContext<'_>,
     mouse: Vec2,
     actions: &mut Vec<UiAction>,
     panel: Rect,
-    in_mission: bool,
 ) {
-    draw_panel(panel, true);
-    draw_ui_text_ex(
-        "Gameplay",
-        panel.x + 34.0,
-        panel.y + 46.0,
-        TextStyle::new(33.0, INK).params(),
-    );
-
-    let mut y = panel.y + 66.0;
-    let row = |y: f32| Rect::new(panel.x + 34.0, y, panel.w - 68.0, 52.0);
+    let mut y = panel.y;
+    let row = |y: f32| Rect::new(panel.x, y, panel.w, 52.0);
     draw_setting_row(
         "route_motion",
         "Route Motion",
@@ -550,38 +514,6 @@ fn draw_settings_panel(
         mouse,
         actions,
     );
-
-    let button_y = panel.bottom() - 72.0;
-    if in_mission {
-        if virtual_button(
-            Rect::new(panel.x + 68.0, button_y, panel.w - 136.0, 42.0),
-            "Resume",
-            true,
-            ButtonTone::Positive,
-            mouse,
-        ) {
-            actions.push(UiAction::ResumeGame);
-        }
-    } else {
-        if virtual_button(
-            Rect::new(panel.x + 74.0, button_y, 130.0, 42.0),
-            "Map",
-            true,
-            ButtonTone::Primary,
-            mouse,
-        ) {
-            actions.push(UiAction::OpenMap);
-        }
-        if virtual_button(
-            Rect::new(panel.right() - 204.0, button_y, 130.0, 42.0),
-            "Title",
-            true,
-            ButtonTone::Muted,
-            mouse,
-        ) {
-            actions.push(UiAction::ReturnTitle);
-        }
-    }
 }
 
 fn draw_difficulty_row(ctx: &UiContext<'_>, rect: Rect, mouse: Vec2, actions: &mut Vec<UiAction>) {
@@ -646,14 +578,4 @@ fn draw_setting_row(
     ) {
         actions.push(UiAction::ToggleSetting(id.to_owned()));
     }
-}
-
-fn draw_dim_overlay() {
-    draw_rectangle(
-        0.0,
-        0.0,
-        LOGICAL_WIDTH,
-        LOGICAL_HEIGHT,
-        Color::new(0.0, 0.0, 0.0, 0.54),
-    );
 }

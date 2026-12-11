@@ -1,8 +1,9 @@
-//! Settings-side panels for save-slot management and display preferences.
+//! Save-slot, display, controls, and audio tabs for Options.
 
-use super::upgrade_visuals::{draw_panel, draw_section_label, GOLD, INK};
+use super::upgrade_visuals::{draw_panel_with_fill, draw_section_label, GOLD, INK, PANEL_ALT};
 use super::widgets::virtual_button;
 use super::{UiAction, UiContext};
+use crate::settings::{DragPreference, VolumeGroup};
 use macroquad::prelude::*;
 use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::draw_ui_text_ex;
@@ -10,11 +11,16 @@ use macroquad_toolkit::ui::draw_ui_text_ex;
 pub(super) const STEERING_BINDING_LABEL: &str = "Steer (LEFT / RIGHT)";
 pub(super) const RECOVERY_BINDING_LABEL: &str = "REPAIR / Save / Load";
 
-pub(super) fn draw_settings_aux(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
+pub(super) fn draw_save_management(
+    ctx: &UiContext<'_>,
+    mouse: Vec2,
+    actions: &mut Vec<UiAction>,
+    panel: Rect,
+) {
     if crate::release_mode::is_demo() {
-        draw_demo_save_notice();
+        draw_demo_save_notice(panel);
     } else {
-        draw_save_slots(ctx, mouse, actions);
+        draw_save_slots(ctx, panel, mouse, actions);
     }
     for (index, (label, action, enabled)) in [
         ("Save", UiAction::Save, true),
@@ -24,7 +30,12 @@ pub(super) fn draw_settings_aux(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut 
     .enumerate()
     {
         if virtual_button(
-            Rect::new(990.0 + index as f32 * 116.0, 156.0, 100.0, 34.0),
+            Rect::new(
+                panel.right() - 264.0 + index as f32 * 136.0,
+                panel.y + 38.0,
+                128.0,
+                44.0,
+            ),
             label,
             enabled,
             ButtonTone::Secondary,
@@ -33,17 +44,14 @@ pub(super) fn draw_settings_aux(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut 
             actions.push(action);
         }
     }
-    draw_runtime_preferences(ctx, mouse, actions);
 }
 
-fn draw_demo_save_notice() {
-    let panel = Rect::new(640.0, 112.0, 600.0, 258.0);
-    draw_panel(panel, true);
+fn draw_demo_save_notice(panel: Rect) {
     draw_section_label("Demo Save", panel.x + 18.0, panel.y + 22.0, panel.w - 36.0);
     draw_text_block(
         "This demo autosaves to its own isolated campaign. It never lists, overwrites, migrates, or quarantines saves from the full game.",
         panel.x + 24.0,
-        panel.y + 72.0,
+        panel.y + 108.0,
         panel.w - 48.0,
         96.0,
         17.0,
@@ -53,15 +61,12 @@ fn draw_demo_save_notice() {
     draw_ui_text_ex(
         "Progress transfer remains unpromised.",
         panel.x + 24.0,
-        panel.bottom() - 38.0,
+        panel.y + 225.0,
         TextStyle::new(15.0, GOLD).params(),
     );
 }
 
-fn draw_save_slots(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    let panel = Rect::new(640.0, 112.0, 600.0, 258.0);
-    draw_panel(panel, true);
-    draw_section_label("Save Slots", panel.x + 18.0, panel.y + 22.0, panel.w - 36.0);
+fn draw_save_slots(ctx: &UiContext<'_>, panel: Rect, mouse: Vec2, actions: &mut Vec<UiAction>) {
     draw_ui_text_ex(
         &format!("Active: {}", ctx.active_save_slot),
         panel.x + 20.0,
@@ -74,9 +79,9 @@ fn draw_save_slots(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>
         if virtual_button(
             Rect::new(
                 panel.x + 18.0 + index as f32 * (slot_width + 4.0),
-                panel.y + 76.0,
+                panel.y + 100.0,
                 slot_width,
-                38.0,
+                48.0,
             ),
             slot,
             !active,
@@ -95,247 +100,275 @@ fn draw_save_slots(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>
     } else {
         "slot_2"
     };
-    if virtual_button(
-        Rect::new(panel.x + 64.0, panel.bottom() - 66.0, 136.0, 38.0),
-        "Create",
-        true,
-        ButtonTone::Positive,
-        mouse,
-    ) {
-        actions.push(UiAction::CreateSaveSlot(next.to_owned()));
-    }
-    if virtual_button(
-        Rect::new(panel.x + 232.0, panel.bottom() - 66.0, 136.0, 38.0),
-        "Rename",
-        true,
-        ButtonTone::Secondary,
-        mouse,
-    ) {
-        actions.push(UiAction::RenameSaveSlot("archive".to_owned()));
-    }
-    if virtual_button(
-        Rect::new(panel.x + 400.0, panel.bottom() - 66.0, 136.0, 38.0),
-        "Delete",
-        ctx.save_slots.len() > 1,
-        ButtonTone::Danger,
-        mouse,
-    ) {
-        actions.push(UiAction::DeleteSaveSlot);
+    let slots = [
+        (
+            "Create",
+            true,
+            ButtonTone::Positive,
+            UiAction::CreateSaveSlot(next.to_owned()),
+        ),
+        (
+            "Rename",
+            true,
+            ButtonTone::Secondary,
+            UiAction::RenameSaveSlot("archive".to_owned()),
+        ),
+        (
+            "Delete",
+            ctx.save_slots.len() > 1,
+            ButtonTone::Danger,
+            UiAction::DeleteSaveSlot,
+        ),
+    ];
+    for (index, (label, enabled, tone, action)) in slots.into_iter().enumerate() {
+        if virtual_button(
+            Rect::new(
+                panel.x + 18.0 + index as f32 * (slot_width + 4.0),
+                panel.y + 168.0,
+                slot_width,
+                48.0,
+            ),
+            label,
+            enabled,
+            tone,
+            mouse,
+        ) {
+            actions.push(action);
+        }
     }
 }
 
-fn draw_runtime_preferences(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
-    let panel = Rect::new(640.0, 386.0, 600.0, 298.0);
-    let fullscreen_button = Rect::new(panel.right() - 178.0, panel.y + 8.0, 160.0, 40.0);
-    draw_panel(panel, true);
-    draw_section_label(
-        "Display & Controls",
-        panel.x + 18.0,
-        panel.y + 22.0,
-        fullscreen_button.x - panel.x - 36.0,
-    );
-    let fullscreen_label = ctx.localization.display("settings.fullscreen");
-    if virtual_button(
-        fullscreen_button,
-        &format!("{fullscreen_label}…"),
-        true,
-        ButtonTone::Secondary,
-        mouse,
-    ) {
-        actions.push(UiAction::OpenSharedSettings);
-    }
+pub(super) fn draw_runtime_preferences(
+    ctx: &UiContext<'_>,
+    mouse: Vec2,
+    actions: &mut Vec<UiAction>,
+    panel: Rect,
+) {
+    let half = (panel.w - 16.0) * 0.5;
+    let display_column = Rect::new(panel.x, panel.y, half, panel.h);
+    let controls_column = Rect::new(panel.right() - half, panel.y, half, panel.h);
+    draw_display_preferences(ctx, display_column, mouse, actions);
+    draw_controls_and_effects(ctx, controls_column, mouse, actions);
+}
+
+fn draw_display_preferences(
+    ctx: &UiContext<'_>,
+    panel: Rect,
+    mouse: Vec2,
+    actions: &mut Vec<UiAction>,
+) {
     let settings = ctx.settings;
-    let [display, column] = runtime_columns(panel);
-    let mut y = panel.y + 54.0;
-    draw_display_preferences(ctx, display, y, mouse, actions);
-    cycle_row(
-        "text_size",
-        &ctx.localization.display("settings.text_size"),
-        &format!("{:.1}x", settings.text_size),
-        column,
-        y,
+    let localizer = ctx.localization;
+    let resolution = if cfg!(target_arch = "wasm32") {
+        let (width, height) = macroquad::miniquad::window::screen_size();
+        Preference::ReadOnly(format!("{width:.0}×{height:.0}"))
+    } else {
+        Preference::Cycle(settings.resolution.clone())
+    };
+
+    draw_preference_column(
+        "Display",
+        panel,
+        &[
+            (
+                "fullscreen",
+                &localizer.display("settings.fullscreen"),
+                Preference::Toggle(settings.display.fullscreen),
+            ),
+            (
+                "resolution",
+                &localizer.display("settings.resolution"),
+                resolution,
+            ),
+            (
+                "vsync",
+                &localizer.display("settings.vsync"),
+                Preference::Toggle(settings.vsync),
+            ),
+            (
+                "fps",
+                &localizer.display("settings.fps_cap"),
+                Preference::Cycle(settings.fps_cap.to_string()),
+            ),
+            (
+                "text_size",
+                &localizer.display("settings.text_size"),
+                Preference::Cycle(format!("{:.1}x", settings.text_size)),
+            ),
+            (
+                "colorblind_safe",
+                &localizer.display("settings.colorblind"),
+                Preference::Toggle(settings.colorblind_safe),
+            ),
+            (
+                "language",
+                "Language",
+                Preference::Cycle(settings.language.clone()),
+            ),
+        ],
         mouse,
         actions,
     );
-    y += 32.0;
-    cycle_row(
-        "steering",
-        STEERING_BINDING_LABEL,
-        &format!(
-            "{} / {}",
-            settings.bindings.steer_left, settings.bindings.steer_right
-        ),
-        column,
-        y,
-        mouse,
-        actions,
-    );
-    y += 32.0;
-    cycle_row(
-        "recovery",
-        RECOVERY_BINDING_LABEL,
-        &format!(
-            "{} / {} / {}",
-            settings.bindings.repair, settings.bindings.save, settings.bindings.load
-        ),
-        column,
-        y,
-        mouse,
-        actions,
-    );
-    y += 32.0;
-    cycle_row(
-        "language",
-        "Language",
-        crate::localization::Language::from_id(&settings.language).id(),
-        column,
-        y,
+}
+
+fn draw_controls_and_effects(
+    ctx: &UiContext<'_>,
+    panel: Rect,
+    mouse: Vec2,
+    actions: &mut Vec<UiAction>,
+) {
+    let settings = ctx.settings;
+    let localizer = ctx.localization;
+    draw_preference_column(
+        "Controls & Effects",
+        panel,
+        &[
+            (
+                "steering",
+                STEERING_BINDING_LABEL,
+                Preference::Cycle(format!(
+                    "{} / {}",
+                    settings.bindings.steer_left, settings.bindings.steer_right
+                )),
+            ),
+            (
+                "recovery",
+                RECOVERY_BINDING_LABEL,
+                Preference::Cycle(format!(
+                    "{} / {} / {}",
+                    settings.bindings.repair, settings.bindings.save, settings.bindings.load
+                )),
+            ),
+            (
+                "drag_toggle",
+                &localizer.display("settings.drag_mode"),
+                Preference::Toggle(settings.drag_preference == DragPreference::Toggle),
+            ),
+            (
+                "screen_shake",
+                "Screen Shake",
+                Preference::Toggle(settings.display.screen_shake),
+            ),
+            (
+                "reduced_motion",
+                &localizer.display("settings.reduced_motion"),
+                Preference::Toggle(settings.display.reduced_motion),
+            ),
+        ],
         mouse,
         actions,
     );
     if ctx.controller_connected {
         draw_ui_text_ex(
             "Controller   A: confirm   B: back   X: guard stance",
-            panel.x + 18.0,
-            panel.bottom() - 18.0,
-            TextStyle::new(14.0, INK).params(),
+            panel.x,
+            panel.y + 330.0,
+            TextStyle::new(15.0, INK).params(),
         );
     }
 }
 
-fn draw_display_preferences(
-    ctx: &UiContext<'_>,
-    column: Rect,
-    mut y: f32,
+enum Preference {
+    Toggle(bool),
+    Cycle(String),
+    ReadOnly(String),
+}
+
+fn draw_preference_column(
+    title: &str,
+    panel: Rect,
+    preferences: &[(&str, &str, Preference)],
     mouse: Vec2,
     actions: &mut Vec<UiAction>,
 ) {
-    let settings = ctx.settings;
-    toggle_row(
-        "vsync",
-        &ctx.localization.display("settings.vsync"),
-        settings.vsync,
-        column,
-        y,
-        mouse,
-        actions,
-    );
-    y += 32.0;
-    toggle_row(
-        "colorblind_safe",
-        &ctx.localization.display("settings.colorblind"),
-        settings.colorblind_safe,
-        column,
-        y,
-        mouse,
-        actions,
-    );
-    y += 32.0;
-    toggle_row(
-        "drag_toggle",
-        &ctx.localization.display("settings.drag_mode"),
-        matches!(
-            settings.drag_preference,
-            crate::settings::DragPreference::Toggle
-        ),
-        column,
-        y,
-        mouse,
-        actions,
-    );
-    y += 32.0;
-    let resolution_label = ctx.localization.display("settings.resolution");
-    if cfg!(target_arch = "wasm32") {
-        let (width, height) = macroquad::miniquad::window::screen_size();
-        let value = format!("{width:.0}×{height:.0}");
-        draw_runtime_label(&resolution_label, column, y, 104.0);
-        draw_text_centered_in_box(&value, column.right() - 104.0, y, 104.0, 28.0, 17.0, INK);
-    } else {
-        cycle_row(
-            "resolution",
-            &resolution_label,
-            &settings.resolution,
-            column,
-            y,
-            mouse,
-            actions,
-        );
+    draw_section_label(title, panel.x, panel.y + 16.0, panel.w);
+    for (index, (id, label, value)) in preferences.iter().enumerate() {
+        let row = Rect::new(panel.x, panel.y + 38.0 + index as f32 * 54.0, panel.w, 50.0);
+        draw_preference_row(row, id, label, value, mouse, actions);
     }
-    y += 32.0;
-    cycle_row(
-        "fps",
-        &ctx.localization.display("settings.fps_cap"),
-        &settings.fps_cap.to_string(),
-        column,
-        y,
-        mouse,
-        actions,
-    );
 }
 
-fn runtime_columns(panel: Rect) -> [Rect; 2] {
-    let gap = 16.0;
-    let width = (panel.w - 36.0 - gap) * 0.5;
-    [
-        Rect::new(panel.x + 18.0, panel.y, width, panel.h),
-        Rect::new(panel.x + 18.0 + width + gap, panel.y, width, panel.h),
-    ]
-}
-
-fn toggle_row(
+fn draw_preference_row(
+    rect: Rect,
     id: &str,
     label: &str,
-    enabled: bool,
-    panel: Rect,
-    y: f32,
+    value: &Preference,
     mouse: Vec2,
     actions: &mut Vec<UiAction>,
 ) {
-    draw_runtime_label(label, panel, y, 76.0);
-    if virtual_button(
-        Rect::new(panel.right() - 76.0, y, 76.0, 28.0),
-        if enabled { "On" } else { "Off" },
-        true,
-        if enabled {
-            ButtonTone::Positive
-        } else {
-            ButtonTone::Secondary
-        },
-        mouse,
-    ) {
-        actions.push(UiAction::ToggleRuntimeSetting(id.to_owned()));
-    }
-}
-
-fn cycle_row(
-    id: &str,
-    label: &str,
-    value: &str,
-    panel: Rect,
-    y: f32,
-    mouse: Vec2,
-    actions: &mut Vec<UiAction>,
-) {
-    draw_runtime_label(label, panel, y, 104.0);
-    if virtual_button(
-        Rect::new(panel.right() - 104.0, y, 104.0, 28.0),
-        value,
-        true,
-        ButtonTone::Secondary,
-        mouse,
-    ) {
-        actions.push(UiAction::CycleRuntimeSetting(id.to_owned()));
-    }
-}
-
-fn draw_runtime_label(label: &str, column: Rect, y: f32, value_width: f32) {
+    draw_panel_with_fill(rect, PANEL_ALT, false);
+    let control = Rect::new(rect.right() - 144.0, rect.y + 4.0, 136.0, rect.h - 8.0);
     draw_text_block_ex(
         label,
-        column.x,
-        y + 1.0,
-        column.w - value_width - 10.0,
-        26.0,
-        TextStyle::new(13.0, INK),
-        9.0,
+        rect.x + 14.0,
+        rect.y + 7.0,
+        control.x - rect.x - 24.0,
+        rect.h - 10.0,
+        TextStyle::new(18.0, INK),
+        11.0,
+    );
+    let (label, tone) = match value {
+        Preference::Toggle(true) => ("On", ButtonTone::Positive),
+        Preference::Toggle(false) => ("Off", ButtonTone::Secondary),
+        Preference::Cycle(label) => (label.as_str(), ButtonTone::Secondary),
+        Preference::ReadOnly(label) => {
+            draw_text_centered_in_box(label, control.x, control.y, control.w, control.h, 18.0, INK);
+            return;
+        }
+    };
+    if virtual_button(control, label, true, tone, mouse) {
+        actions.push(match value {
+            Preference::Toggle(_) => UiAction::ToggleRuntimeSetting(id.to_owned()),
+            _ => UiAction::CycleRuntimeSetting(id.to_owned()),
+        });
+    }
+}
+
+pub(super) fn draw_audio_preferences(
+    ctx: &UiContext<'_>,
+    mouse: Vec2,
+    actions: &mut Vec<UiAction>,
+    panel: Rect,
+) {
+    let display = &ctx.settings.display;
+    let volumes = [
+        ("Master Volume", VolumeGroup::Master, display.master_volume),
+        ("Music Volume", VolumeGroup::Music, display.music_volume),
+        ("Sound Effects", VolumeGroup::Effects, display.sfx_volume),
+    ];
+    for (index, (label, group, volume)) in volumes.into_iter().enumerate() {
+        let rect = Rect::new(panel.x, panel.y + index as f32 * 60.0, panel.w, 52.0);
+        draw_panel_with_fill(rect, PANEL_ALT, false);
+        draw_ui_text_ex(
+            label,
+            rect.x + 14.0,
+            rect.y + 34.0,
+            TextStyle::new(20.0, INK).params(),
+        );
+        let minus = Rect::new(rect.right() - 220.0, rect.y + 4.0, 60.0, 44.0);
+        let plus = Rect::new(rect.right() - 68.0, rect.y + 4.0, 60.0, 44.0);
+        if virtual_button(minus, "−", volume > 0.0, ButtonTone::Secondary, mouse) {
+            actions.push(UiAction::AdjustVolume(group, -1));
+        }
+        draw_text_centered_in_box(
+            &format!("{:.0}%", volume * 100.0),
+            minus.right(),
+            minus.y,
+            plus.x - minus.right(),
+            minus.h,
+            20.0,
+            INK,
+        );
+        if virtual_button(plus, "+", volume < 1.0, ButtonTone::Secondary, mouse) {
+            actions.push(UiAction::AdjustVolume(group, 1));
+        }
+    }
+    draw_preference_row(
+        Rect::new(panel.x, panel.y + 180.0, panel.w, 52.0),
+        "mute_background",
+        "Mute in Background",
+        &Preference::Toggle(display.mute_when_unfocused),
+        mouse,
+        actions,
     );
 }

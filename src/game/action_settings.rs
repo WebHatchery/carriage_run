@@ -1,7 +1,8 @@
 //! Campaign difficulty and runtime preference intents.
 
 use super::Game;
-use crate::state::GameSession;
+use crate::settings::VolumeGroup;
+use crate::state::{GameSession, Screen};
 use crate::ui::UiAction;
 
 impl Game {
@@ -14,10 +15,7 @@ impl Game {
                         setting_label(id),
                         setting_value(&self.session, id)
                     ));
-                    if let Err(err) = self.write_save() {
-                        self.notifications
-                            .warning(format!("Settings save failed: {}", err));
-                    }
+                    self.save_campaign_options();
                 }
             }
             UiAction::SetDifficulty(id) => {
@@ -26,21 +24,52 @@ impl Game {
                         "Difficulty: {}",
                         self.session.campaign.difficulty_preset.label()
                     ));
-                    if let Err(err) = self.write_save() {
-                        self.notifications
-                            .warning(format!("Settings save failed: {}", err));
-                    }
+                    self.save_campaign_options();
                 }
             }
             UiAction::ToggleRuntimeSetting(id) => self.toggle_runtime_setting(id),
             UiAction::CycleRuntimeSetting(id) => self.cycle_runtime_setting(id),
+            UiAction::AdjustVolume(group, step) => {
+                let display = &mut self.settings.display;
+                let volume = match group {
+                    VolumeGroup::Master => &mut display.master_volume,
+                    VolumeGroup::Music => &mut display.music_volume,
+                    VolumeGroup::Effects => &mut display.sfx_volume,
+                };
+                *volume = (*volume + f32::from(*step) * 0.05).clamp(0.0, 1.0);
+                self.save_runtime_settings();
+            }
             _ => return false,
         }
         true
     }
 
+    fn save_campaign_options(&mut self) {
+        if self.session.settings_origin() == Some(Screen::Title) && !self.save_exists {
+            return;
+        }
+        if let Err(err) = self.write_save() {
+            self.notifications
+                .warning(format!("Settings save failed: {err}"));
+        }
+    }
+
     fn toggle_runtime_setting(&mut self, id: &str) {
         match id {
+            "fullscreen" => {
+                self.settings.display.toggle_fullscreen();
+                self.settings.apply_resolution();
+            }
+            "screen_shake" => {
+                self.settings.display.screen_shake = !self.settings.display.screen_shake
+            }
+            "reduced_motion" => {
+                self.settings.display.reduced_motion = !self.settings.display.reduced_motion
+            }
+            "mute_background" => {
+                self.settings.display.mute_when_unfocused =
+                    !self.settings.display.mute_when_unfocused
+            }
             "vsync" => self.settings.vsync = !self.settings.vsync,
             "colorblind_safe" => self.settings.colorblind_safe = !self.settings.colorblind_safe,
             "drag_toggle" => {

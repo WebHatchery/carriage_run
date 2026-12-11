@@ -14,12 +14,12 @@ use crate::data::GameData;
 use crate::lifecycle::WindowActivity;
 use crate::localization::{font_fallbacks, Language, Localizer};
 use crate::settings::RuntimeSettings;
-use crate::state::GameSession;
+use crate::state::{GameSession, Screen};
 use crate::ui::{self, UiAction, UiContext};
 use macroquad::prelude::*;
 use macroquad_toolkit::assets::AssetManager;
 use macroquad_toolkit::events::EventBus;
-use macroquad_toolkit::input::GamepadInput;
+use macroquad_toolkit::input::{GamepadInput, MenuCursor};
 use macroquad_toolkit::notifications::NotificationManager;
 use macroquad_toolkit::persistence::AutoSaveManager;
 use macroquad_toolkit::prelude::{begin_virtual_ui_frame, dark, end_virtual_ui_frame};
@@ -35,6 +35,8 @@ pub struct Game {
     save_exists: bool,
     save_slots: Vec<String>,
     gamepad: GamepadInput,
+    pause_cursor: MenuCursor,
+    options_tab: ui::OptionsTab,
     controller_connected: bool,
     window_activity: WindowActivity,
     input_enabled: bool,
@@ -50,11 +52,13 @@ pub struct Game {
 
 impl Game {
     pub fn analytics_run_state(&self) -> macroquad_toolkit::analytics::RunState {
-        use crate::state::Screen;
         use macroquad_toolkit::analytics::RunState;
         match self.session.screen {
             Screen::Playing => RunState::Playing { mode: "mission" },
-            Screen::Settings if self.session.mission.is_some() => RunState::Paused,
+            Screen::Paused => RunState::Paused,
+            Screen::Settings if self.session.settings_origin() == Some(Screen::Paused) => {
+                RunState::Paused
+            }
             Screen::Results | Screen::DemoEnd => {
                 self.session
                     .result
@@ -92,30 +96,11 @@ impl Game {
             ));
         }
 
-        let mut settings = RuntimeSettings::load(&data.config.game_name);
-        // Older builds kept volume/fullscreen/motion here; they seed the
-        // shared settings until the player saves the shared page.
-        let mut seed = settings.display.clone();
-        seed.reduced_motion = settings.reduced_motion;
-        settings.adopt_shared(macroquad_toolkit::menu::install_with_defaults(
-            &data.config.game_name,
-            macroquad_toolkit::settings::SettingsFeatures {
-                fullscreen: true,
-                effects: true,
-                ..Default::default()
-            },
-            seed,
-        ));
-        macroquad_toolkit::menu::set_pause_actions(&[
-            macroquad_toolkit::menu::PauseAction {
-                id: "save",
-                label: "Save Game",
-            },
-            macroquad_toolkit::menu::PauseAction {
-                id: "options",
-                label: "Game Options",
-            },
-        ]);
+        let settings = RuntimeSettings::load(&data.config.game_name);
+        #[cfg(not(target_arch = "wasm32"))]
+        if !macroquad_toolkit::capture::capture_requested("CARRIAGE") {
+            set_fullscreen(settings.display.fullscreen);
+        }
         settings.apply();
         settings.apply_resolution();
         let mut localizer = Localizer::load(Language::from_id(&settings.language))
@@ -153,6 +138,8 @@ impl Game {
             save_exists: false,
             save_slots: Vec::new(),
             gamepad: GamepadInput::new(),
+            pause_cursor: MenuCursor::new(ui::PAUSE_ITEMS.len()),
+            options_tab: ui::OptionsTab::Gameplay,
             controller_connected: false,
             window_activity: WindowActivity::new(),
             input_enabled: true,
@@ -169,59 +156,11 @@ impl Game {
             return game;
         }
         game.audio.apply_settings(&game.settings);
-        game.refresh_save_state();
-        // A corrupt save otherwise leaves "Continue" offered but broken: gate it
-        // on the save actually loading, and tell the player it was skipped.
-        if game.save_exists && game.try_load_save().is_err() {
-            let slot = game.session.campaign.active_save_slot.clone();
-            if let Ok(quarantined) =
-                macroquad_toolkit::persistence::quarantine_slot(&game.data.config.game_name, &slot)
-            {
-                game.notifications
-                    .warning(format!("Damaged save moved aside as {quarantined}"));
-            }
-            let recovered = (1..=3).find_map(|index| {
-                game.try_load_save_from_slot(&format!("{slot}_backup_{index}"))
-                    .ok()
-            });
-            if let Some(save) = recovered {
-                game.session = GameSession::from_save(save, game.data.first_mission_id());
-                game.session.sync_chassis(&game.data);
-                game.save_dirty = true;
-                game.notifications
-                    .warning("Primary save was damaged — restored the newest backup");
-            } else {
-                game.save_exists = false;
-                game.notifications
-                    .warning("Saved campaign is unreadable — starting fresh");
-            }
-        }
+        game.restore_title_campaign();
         game
     }
 
-    /// React to the shared Escape menu.
-    pub fn handle_menu(&mut self, event: macroquad_toolkit::menu::MenuEvent) {
-        use macroquad_toolkit::menu::MenuEvent;
-        match event {
-            MenuEvent::ExitToMenu => self.events.push(UiAction::ReturnTitle),
-            MenuEvent::SettingsApplied(shared) => {
-                self.settings.adopt_shared(shared);
-                self.settings.apply();
-                self.settings.apply_resolution();
-                self.audio.apply_settings(&self.settings);
-                if let Err(err) = self.settings.save(&self.data.config.game_name) {
-                    self.notifications
-                        .warning(format!("Preferences save failed: {err}"));
-                }
-            }
-            MenuEvent::Action("save") => self.events.push(UiAction::Save),
-            MenuEvent::Action("options") => self.events.push(UiAction::OpenSettings),
-            MenuEvent::Action(_) => {}
-        }
-    }
-
     pub fn update(&mut self, dt: f32) {
-        macroquad_toolkit::menu::set_in_game(self.session.screen != crate::state::Screen::Title);
         self.notifications.update(dt);
         if self.startup_error.is_some() {
             return;
@@ -230,10 +169,10 @@ impl Game {
         let activity = self.window_activity.poll(self.controls_are_neutral(pad));
         self.input_enabled = activity.input_enabled;
         if activity.focus_lost
-            && self.session.screen == crate::state::Screen::Playing
+            && self.session.screen == Screen::Playing
             && !macroquad_toolkit::capture::capture_requested("CARRIAGE")
         {
-            macroquad_toolkit::menu::open();
+            self.pause_play();
             self.notifications
                 .info("Window focus lost — game paused. Tap RESUME when ready.");
         }
@@ -241,9 +180,7 @@ impl Game {
             if pad.connected {
                 self.notifications.info("Controller connected");
             } else {
-                if self.session.screen == crate::state::Screen::Playing {
-                    macroquad_toolkit::menu::open();
-                }
+                self.pause_play();
                 self.notifications
                     .warning("Controller disconnected — reconnect it or use the visible controls.");
             }
@@ -323,6 +260,8 @@ impl Game {
             tooltip: &self.tooltip,
             notice: self.notifications.get_notifications().last(),
             controller_connected: self.controller_connected,
+            pause_selection: self.pause_cursor.index(),
+            options_tab: self.options_tab,
         };
 
         let actions = ui::draw_game_ui(ctx);
@@ -348,6 +287,13 @@ impl Game {
         let actions: Vec<UiAction> = self.events.drain().collect();
         for action in actions {
             self.apply_action(action);
+        }
+    }
+
+    fn pause_play(&mut self) {
+        if self.session.screen == Screen::Playing {
+            self.pause_cursor.set_index(0);
+            self.session.pause_play();
         }
     }
 

@@ -16,13 +16,62 @@ impl Game {
     }
 
     pub(super) fn start_new_campaign(&mut self) {
-        let active_slot = self.session.campaign.active_save_slot.clone();
-        self.session = GameSession::new(&self.data.config, self.data.first_mission_id());
-        self.session.campaign.active_save_slot = active_slot;
-        self.session.sync_chassis(&self.data);
-        self.session.open_map();
+        let previous = &self.session.campaign;
+        let mut session = GameSession::new(&self.data.config, self.data.first_mission_id());
+        session
+            .campaign
+            .active_save_slot
+            .clone_from(&previous.active_save_slot);
+        session.campaign.route_motion_enabled = previous.route_motion_enabled;
+        session.campaign.alerts_enabled = previous.alerts_enabled;
+        session.campaign.auto_save_enabled = previous.auto_save_enabled;
+        session.campaign.difficulty_preset = previous.difficulty_preset;
+        session.campaign.generous_timers = previous.generous_timers;
+        session.campaign.slower_waves = previous.slower_waves;
+        session.campaign.sturdy_carriage = previous.sturdy_carriage;
+        session.sync_chassis(&self.data);
+        session.open_map();
+        self.session = session;
         self.notifications.info("New caravan charter started");
         self.auto_save();
+    }
+
+    pub(super) fn restore_title_campaign(&mut self) {
+        self.refresh_save_state();
+        if !self.save_exists {
+            return;
+        }
+        let slot = self.session.campaign.active_save_slot.clone();
+        if let Ok(save) = self.try_load_save_from_slot(&slot) {
+            // Title Options edits the same campaign the Continue button loads.
+            self.session = GameSession::from_save(save, self.data.first_mission_id());
+            self.session.campaign.active_save_slot = slot;
+            self.session.sync_chassis(&self.data);
+            self.session.return_title();
+            return;
+        }
+
+        if let Ok(quarantined) =
+            macroquad_toolkit::persistence::quarantine_slot(&self.data.config.game_name, &slot)
+        {
+            self.notifications
+                .warning(format!("Damaged save moved aside as {quarantined}"));
+        }
+        let recovered = (1..=3).find_map(|index| {
+            self.try_load_save_from_slot(&format!("{slot}_backup_{index}"))
+                .ok()
+        });
+        if let Some(save) = recovered {
+            self.session = GameSession::from_save(save, self.data.first_mission_id());
+            self.session.sync_chassis(&self.data);
+            self.save_dirty = true;
+            self.notifications
+                .warning("Primary save was damaged — restored the newest backup");
+        } else {
+            self.save_exists = false;
+            self.notifications
+                .warning("Saved campaign is unreadable — starting fresh");
+        }
     }
 
     pub(super) fn save_game(&mut self) {

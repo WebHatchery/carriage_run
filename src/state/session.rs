@@ -11,6 +11,7 @@ use crate::data::{GameConfig, GameData, UpgradeDef};
 pub struct GameSession {
     pub campaign: CampaignState,
     pub screen: Screen,
+    settings_origin: Option<Screen>,
     pub route_page: Option<usize>,
     pub mission: Option<MissionRun>,
     pub result: Option<MissionReport>,
@@ -27,6 +28,7 @@ impl GameSession {
         Self {
             campaign: CampaignState::new(config, first_mission_id),
             screen: Screen::Title,
+            settings_origin: None,
             route_page: None,
             mission: None,
             result: None,
@@ -43,6 +45,7 @@ impl GameSession {
         Self {
             campaign,
             screen: Screen::MissionMap,
+            settings_origin: None,
             route_page: None,
             mission: None,
             result: None,
@@ -143,7 +146,22 @@ impl GameSession {
     }
 
     pub fn open_settings(&mut self) {
-        self.screen = Screen::Settings;
+        if self.screen != Screen::Settings {
+            self.settings_origin = Some(self.screen);
+            self.screen = Screen::Settings;
+        }
+    }
+
+    pub fn settings_origin(&self) -> Option<Screen> {
+        self.settings_origin
+            .filter(|_| self.screen == Screen::Settings)
+    }
+
+    pub fn close_settings(&mut self) {
+        if let Some(origin) = self.settings_origin() {
+            self.settings_origin = None;
+            self.screen = origin;
+        }
     }
 
     pub fn open_outfitter(&mut self) {
@@ -173,8 +191,14 @@ impl GameSession {
         self.codex_tab = tab;
     }
 
+    pub fn pause_play(&mut self) {
+        if self.screen == Screen::Playing {
+            self.screen = Screen::Paused;
+        }
+    }
+
     pub fn resume_play(&mut self) {
-        if self.mission.is_some() {
+        if self.screen == Screen::Paused {
             self.screen = Screen::Playing;
         }
     }

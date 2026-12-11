@@ -125,7 +125,7 @@ impl GameAudio {
 fn screen_wants_music(screen: Screen) -> bool {
     matches!(
         screen,
-        Screen::Title | Screen::MissionMap | Screen::Playing | Screen::Journey
+        Screen::Title | Screen::MissionMap | Screen::Playing | Screen::Paused | Screen::Journey
     )
 }
 

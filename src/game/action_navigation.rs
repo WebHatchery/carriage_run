@@ -1,7 +1,8 @@
 //! Navigation and confirmation intents from the UI.
 
 use super::Game;
-use crate::ui::UiAction;
+use crate::state::Screen;
+use crate::ui::{OptionsTab, UiAction};
 
 impl Game {
     pub(super) fn apply_navigation_action(&mut self, action: &UiAction) -> bool {
@@ -51,7 +52,14 @@ impl Game {
             UiAction::OpenCarriages => self.session.open_carriages(),
             UiAction::OpenGuards => self.session.open_guards(),
             UiAction::OpenUpgrades => self.session.open_upgrades(),
-            UiAction::OpenSettings => self.session.open_settings(),
+            UiAction::OpenSettings => {
+                if self.session.screen != Screen::Settings {
+                    self.options_tab = OptionsTab::Gameplay;
+                    self.session.open_settings();
+                }
+            }
+            UiAction::CloseSettings => self.session.close_settings(),
+            UiAction::SelectOptionsTab(tab) => self.options_tab = *tab,
             UiAction::OpenCodex => self.session.open_codex(),
             UiAction::OpenCosmetics => self.session.open_cosmetics(),
             UiAction::OpenCredits => self.session.open_credits(),
@@ -59,8 +67,7 @@ impl Game {
             UiAction::OpenRecords => self.session.open_records(),
             UiAction::SetCodexTab(tab) => self.session.set_codex_tab(*tab),
             UiAction::ReturnTitle => self.session.return_title(),
-            UiAction::PauseGame => macroquad_toolkit::menu::open(),
-            UiAction::OpenSharedSettings => macroquad_toolkit::menu::open_settings(),
+            UiAction::PauseGame => self.pause_play(),
             UiAction::ResumeGame => self.session.resume_play(),
             UiAction::ExitGame => {
                 // Natively this raises the quit request handled by the main

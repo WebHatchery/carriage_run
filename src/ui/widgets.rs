@@ -85,11 +85,7 @@ pub(super) fn draw_top_nav(
             UiAction::OpenUpgrades,
             screen == Screen::Upgrades,
         ),
-        (
-            "Options",
-            UiAction::OpenSettings,
-            screen == Screen::Settings,
-        ),
+        ("Options", UiAction::OpenSettings, false),
     ];
     for (i, (label, action, active)) in nav.into_iter().enumerate() {
         let tab = Rect::new(570.0 + i as f32 * 135.0, 16.0, 124.0, 56.0);
