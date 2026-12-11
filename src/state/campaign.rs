@@ -98,11 +98,6 @@ impl CampaignState {
             .or_else(|| mission.route_choices.first())
     }
 
-    pub fn selected_route_choice_id<'a>(&self, mission: &'a MissionDef) -> Option<&'a str> {
-        self.selected_route_choice(mission)
-            .map(|choice| choice.id.as_str())
-    }
-
     pub fn select_route_choice(&mut self, mission: &MissionDef, route_id: &str) -> bool {
         if !mission
             .route_choices

@@ -1,16 +1,20 @@
 //! Routes screen and mission selection layout.
 
-use super::mission_map_art::{
-    draw_cargo_icon, draw_mini_icon, draw_mission_status, draw_mission_thumbnail, draw_reward,
-    draw_route_icon, draw_type_badge,
-};
-use super::upgrade_visuals::{draw_panel_with_fill, GOLD as UI_GOLD, GOLD_SOFT, INK, MUTED};
-use super::widgets::{draw_menu_backdrop, draw_top_nav, virtual_button};
+use super::mission_map_art::{draw_lock, draw_mini_icon, draw_mission_thumbnail, draw_reward};
+use super::upgrade_visuals::{draw_panel_with_fill, GOLD as UI_GOLD, INK, MUTED};
+use super::widgets::{draw_menu_backdrop, draw_top_nav, hover_tooltip, virtual_button};
 use super::{UiAction, UiContext, LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use crate::data::{MissionDef, RouteChoiceDef};
 use macroquad::prelude::*;
 use macroquad_toolkit::prelude::*;
-use macroquad_toolkit::ui::draw_ui_text_ex;
+use macroquad_toolkit::ui::grouped;
+use std::borrow::Cow;
+
+const CARD_WIDTH: f32 = 280.0;
+const CARD_HEIGHT: f32 = 104.0;
+const LOCK_SIZE: f32 = 64.0;
+const CARD_GAP: f32 = 16.0;
+const GRID_LEFT: f32 = 44.0;
 
 pub(super) fn draw_mission_map(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
     draw_menu_backdrop(ctx.assets);
@@ -29,7 +33,7 @@ pub(super) fn draw_mission_map(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut V
     let pages = visible.len().div_ceil(PAGE_SIZE);
     let selected_index = visible
         .iter()
-        .position(|m| m.id == campaign.selected_mission_id)
+        .position(|mission| mission.id == campaign.selected_mission_id)
         .unwrap_or(0);
     let page = ctx
         .session
@@ -37,72 +41,76 @@ pub(super) fn draw_mission_map(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut V
         .unwrap_or(selected_index / PAGE_SIZE)
         .min(pages.saturating_sub(1));
     if pages > 1 {
-        if virtual_button(
-            Rect::new(448.0, 374.0, 124.0, 42.0),
-            "Previous",
-            page > 0,
-            ButtonTone::Secondary,
-            mouse,
-        ) {
-            actions.push(UiAction::BrowseRoutes(page - 1));
-        }
-        draw_text_centered_in_box(
-            &format!("{} / {pages}", page + 1),
-            584.0,
-            374.0,
-            112.0,
-            42.0,
-            18.0,
-            INK,
-        );
-        if virtual_button(
-            Rect::new(708.0, 374.0, 124.0, 42.0),
-            "Next",
-            page + 1 < pages,
-            ButtonTone::Secondary,
-            mouse,
-        ) {
-            actions.push(UiAction::BrowseRoutes(page + 1));
-        }
+        draw_page_navigation(page, pages, mouse, actions);
     }
-    for (index, mission) in visible
-        .iter()
-        .skip(page * PAGE_SIZE)
-        .take(PAGE_SIZE)
-        .enumerate()
-    {
-        let col = index % 4;
-        let row = index / 4;
-        let rect = Rect::new(
-            50.0 + col as f32 * 296.0,
-            114.0 + row as f32 * 126.0,
-            280.0,
-            112.0,
-        );
-        if campaign.is_mission_unlocked(mission) {
+
+    let mut x = GRID_LEFT;
+    let mut y = 114.0;
+    for mission in visible.iter().skip(page * PAGE_SIZE).take(PAGE_SIZE) {
+        let unlocked = campaign.is_mission_unlocked(mission);
+        let width = if unlocked { CARD_WIDTH } else { LOCK_SIZE };
+        if x + width > LOGICAL_WIDTH - GRID_LEFT {
+            x = GRID_LEFT;
+            y += CARD_HEIGHT + CARD_GAP;
+        }
+
+        if unlocked {
+            let rect = Rect::new(x, y, width, CARD_HEIGHT);
             if draw_mission_card(ctx, mission, rect, mouse) {
                 actions.push(UiAction::SelectMission(mission.id.clone()));
             }
         } else {
-            draw_teaser_card(ctx, mission, rect);
+            let rect = Rect::new(x, y + (CARD_HEIGHT - LOCK_SIZE) * 0.5, width, LOCK_SIZE);
+            if draw_locked_card(ctx, mission, rect, mouse) {
+                actions.push(UiAction::InspectLockedRoute(mission.id.clone()));
+            }
         }
+        x += width + CARD_GAP;
     }
 
     let selected = ctx
         .data
         .missions
-        .get(&ctx.session.campaign.selected_mission_id)
+        .get(&campaign.selected_mission_id)
         .or_else(|| missions.first().copied());
     if let Some(mission) = selected {
         draw_selected_route(ctx, mission, mouse, actions);
     }
 }
 
+fn draw_page_navigation(page: usize, pages: usize, mouse: Vec2, actions: &mut Vec<UiAction>) {
+    if virtual_button(
+        Rect::new(448.0, 360.0, 124.0, 44.0),
+        "Previous",
+        page > 0,
+        ButtonTone::Secondary,
+        mouse,
+    ) {
+        actions.push(UiAction::BrowseRoutes(page - 1));
+    }
+    draw_text_centered_in_box(
+        &format!("{} / {pages}", page + 1),
+        584.0,
+        360.0,
+        112.0,
+        44.0,
+        18.0,
+        INK,
+    );
+    if virtual_button(
+        Rect::new(708.0, 360.0, 124.0, 44.0),
+        "Next",
+        page + 1 < pages,
+        ButtonTone::Secondary,
+        mouse,
+    ) {
+        actions.push(UiAction::BrowseRoutes(page + 1));
+    }
+}
+
 fn draw_mission_card(ctx: &UiContext<'_>, mission: &MissionDef, rect: Rect, mouse: Vec2) -> bool {
-    let campaign = &ctx.session.campaign;
-    let selected = campaign.selected_mission_id == mission.id;
-    let unlocked = campaign.is_mission_unlocked(mission);
-    let hovered = unlocked && rect.contains_point(mouse);
+    let selected = ctx.session.campaign.selected_mission_id == mission.id;
+    let hovered = rect.contains_point(mouse);
     let fill = if selected {
         Color::new(0.070, 0.120, 0.085, 0.98)
     } else if hovered {
@@ -111,70 +119,41 @@ fn draw_mission_card(ctx: &UiContext<'_>, mission: &MissionDef, rect: Rect, mous
         Color::new(0.046, 0.056, 0.050, 0.96)
     };
     draw_panel_with_fill(rect, fill, selected);
-
     if selected {
         draw_rectangle(rect.x, rect.y + 4.0, 3.0, rect.h - 8.0, UI_GOLD);
     }
+
     draw_mission_thumbnail(
         ctx.assets,
-        Rect::new(rect.x + 12.0, rect.y + 12.0, 82.0, 88.0),
+        Rect::new(rect.x + 12.0, rect.y + 12.0, 76.0, rect.h - 24.0),
         mission,
     );
-    let x = rect.x + 108.0;
-    draw_text_block(
+    draw_text_centered_in_box(
         &mission.name,
-        x,
-        rect.y + 14.0,
-        rect.w - 120.0,
-        43.0,
-        22.0,
-        1.0,
+        rect.x + 98.0,
+        rect.y + 10.0,
+        rect.w - 110.0,
+        rect.h - 20.0,
+        21.0,
         INK,
-    );
-    draw_text_block_ex(
-        &mission.route,
-        x,
-        rect.y + 57.0,
-        rect.w - 120.0,
-        20.0,
-        TextStyle::new(15.0, MUTED),
-        9.0,
-    );
-    draw_reward(
-        vec2(x + 5.0, rect.y + 96.0),
-        effective_reward(ctx, mission),
-        15.0,
     );
     hovered && is_mouse_button_released(MouseButton::Left)
 }
 
-fn draw_teaser_card(ctx: &UiContext<'_>, mission: &MissionDef, rect: Rect) {
-    draw_panel_with_fill(rect, Color::new(0.040, 0.045, 0.043, 0.96), false);
-
-    let thumb = Rect::new(rect.x + 13.0, rect.y + 12.0, 66.0, 68.0);
-    draw_panel_with_fill(thumb, Color::new(0.060, 0.070, 0.060, 0.96), false);
-    draw_text_centered_in_box("?", thumb.x, thumb.y, thumb.w, thumb.h, 40.0, MUTED);
-
-    draw_text_block(
-        "Undiscovered route",
-        rect.x + 94.0,
-        rect.y + 16.0,
-        rect.w - 110.0,
-        42.0,
-        19.0,
-        2.0,
-        MUTED,
-    );
-    draw_text_block(
-        &ctx.session.campaign.mission_unlock_label(mission),
-        rect.x + 94.0,
-        rect.y + 62.0,
-        rect.w - 110.0,
-        42.0,
-        15.0,
-        2.0,
-        UI_GOLD,
-    );
+fn draw_locked_card(ctx: &UiContext<'_>, mission: &MissionDef, rect: Rect, mouse: Vec2) -> bool {
+    let hovered = rect.contains_point(mouse);
+    draw_panel_with_fill(rect, Color::new(0.040, 0.048, 0.043, 0.96), hovered);
+    draw_lock(rect.center(), if hovered { UI_GOLD } else { MUTED });
+    if hovered {
+        hover_tooltip(
+            ctx,
+            &mission.id,
+            &ctx.session.campaign.mission_unlock_label(mission),
+            rect,
+            mouse,
+        );
+    }
+    hovered && is_mouse_button_released(MouseButton::Left)
 }
 
 fn draw_selected_route(
@@ -184,337 +163,235 @@ fn draw_selected_route(
     actions: &mut Vec<UiAction>,
 ) {
     let layout = selected_route_layout(LOGICAL_WIDTH, LOGICAL_HEIGHT);
-    let panel = layout.panel;
-    draw_panel_with_fill(panel, Color::new(0.035, 0.050, 0.044, 0.98), true);
+    let selected = ctx.session.campaign.selected_route_choice(mission);
+    let distance = mission.distance + selected.map_or(0.0, |choice| choice.distance_delta);
+    let distance = format!("{} m", grouped(distance.max(420.0).round() as i64));
+    draw_panel_with_fill(layout.panel, Color::new(0.035, 0.050, 0.044, 0.98), true);
 
-    draw_mission_thumbnail(
-        ctx.assets,
-        Rect::new(panel.x + 22.0, panel.y + 30.0, 114.0, 170.0),
-        mission,
+    let objective_distance = selected.is_none().then_some(distance.as_str());
+    draw_route_briefing(ctx, mission, layout.briefing, objective_distance);
+    let mut conditions = layout.conditions;
+    if let Some(choice) = selected {
+        draw_route_choices(
+            ctx,
+            mission,
+            choice,
+            &distance,
+            layout.route_choices,
+            mouse,
+            actions,
+        );
+    } else {
+        conditions.x = layout.route_choices.x;
+    }
+
+    let (enemies, hazards) = effective_mixes(mission, selected);
+    draw_road_conditions(ctx, conditions, &enemies, &hazards);
+
+    let reward = mission.base_reward + selected.map_or(0, |choice| choice.reward_delta);
+    draw_reward(
+        Rect::new(layout.cta.x, layout.cta.y - 42.0, layout.cta.w, 32.0),
+        reward.max(0),
     );
-    draw_route_detail_text(
-        ctx,
-        mission,
-        Rect::new(panel.x + 154.0, panel.y + 28.0, 280.0, 178.0),
-    );
-    draw_divider(panel.x + 456.0, panel);
-
-    draw_route_choices(ctx, mission, layout.route_choices, mouse, actions);
-    draw_divider(layout.route_divider, panel);
-
-    let (enemy_mix, hazard_mix) = effective_mixes(ctx, mission);
-    draw_mix_tiles(ctx.assets, layout.threats, "Threats", &enemy_mix, false);
-    draw_mix_tiles(ctx.assets, layout.hazards, "Hazards", &hazard_mix, true);
-    draw_divider(layout.cta_divider, panel);
-
-    if prepare_loadout_button(
+    let unlocked = ctx.session.campaign.is_mission_unlocked(mission);
+    if virtual_button(
         layout.cta,
-        ctx.session.campaign.is_mission_unlocked(mission),
+        "Continue",
+        unlocked,
+        ButtonTone::Positive,
         mouse,
     ) {
         actions.push(UiAction::OpenLoadout);
     }
+    if !unlocked {
+        draw_text_centered_in_box(
+            &ctx.session.campaign.mission_unlock_label(mission),
+            layout.cta.x,
+            layout.cta.bottom() + 8.0,
+            layout.cta.w,
+            54.0,
+            13.0,
+            MUTED,
+        );
+    }
 }
 
-#[derive(Clone, Copy)]
 struct SelectedRouteLayout {
     panel: Rect,
+    briefing: Rect,
     route_choices: Rect,
-    route_divider: f32,
-    threats: Rect,
-    hazards: Rect,
-    cta_divider: f32,
+    conditions: Rect,
     cta: Rect,
 }
 
 fn selected_route_layout(screen_w: f32, screen_h: f32) -> SelectedRouteLayout {
-    let panel_width = (screen_w - 88.0).clamp(980.0, 1192.0);
-    let panel_x = ((screen_w - panel_width) * 0.5).max(20.0);
-    let panel_y = (screen_h - 248.0).clamp(424.0, 452.0);
-    let panel = Rect::new(panel_x, panel_y, panel_width, 236.0);
-
-    let cta_width = if panel.w < 1160.0 { 128.0 } else { 134.0 };
-    let cta = Rect::new(
-        panel.right() - cta_width - 24.0,
-        panel.y + 82.0,
-        cta_width,
-        80.0,
+    let panel = Rect::new(
+        GRID_LEFT,
+        screen_h - 264.0,
+        screen_w - GRID_LEFT * 2.0,
+        232.0,
     );
-    let cta_divider = cta.x - 18.0;
-    let mix_width = if panel.w < 1160.0 { 94.0 } else { 104.0 };
-    let hazards = Rect::new(
-        cta_divider - mix_width - 14.0,
-        panel.y + 40.0,
-        mix_width,
-        150.0,
-    );
-    let threats = Rect::new(
-        hazards.x - mix_width - 14.0,
-        panel.y + 40.0,
-        mix_width,
-        150.0,
-    );
-    let route_divider = threats.x - 18.0;
-    let route_x = panel.x + 466.0;
-    let route_width = (route_divider - route_x - 18.0).max(204.0);
-    let route_choices = Rect::new(route_x, panel.y + 42.0, route_width, 142.0);
-
+    let content_y = panel.y + 24.0;
+    let briefing_x = panel.x + 24.0;
+    let route_x = panel.x + panel.w * 0.283;
+    let conditions_x = panel.x + panel.w * 0.574;
+    let cta = Rect::new(panel.right() - 164.0, panel.y + 100.0, 140.0, 54.0);
     SelectedRouteLayout {
         panel,
-        route_choices,
-        route_divider,
-        threats,
-        hazards,
-        cta_divider,
+        briefing: Rect::new(briefing_x, content_y, route_x - briefing_x - 28.0, 184.0),
+        route_choices: Rect::new(route_x, content_y, conditions_x - route_x - 28.0, 184.0),
+        conditions: Rect::new(conditions_x, content_y, cta.x - conditions_x - 22.0, 184.0),
         cta,
     }
 }
 
-fn draw_divider(x: f32, panel: Rect) {
-    draw_line(x, panel.y + 28.0, x, panel.bottom() - 28.0, 1.0, GOLD_SOFT);
-}
-
-fn draw_route_detail_text(ctx: &UiContext<'_>, mission: &MissionDef, rect: Rect) {
-    let route_label = format!(
-        "{} / A{} {}",
-        mission.route,
-        mission.authored_act(),
-        mission
-            .authored_biome()
-            .replace('_', " ")
-            .to_ascii_uppercase()
-    );
+fn draw_route_briefing(
+    ctx: &UiContext<'_>,
+    mission: &MissionDef,
+    rect: Rect,
+    distance: Option<&str>,
+) {
+    let (objective, bonus) = if mission.id == "muddy_road" {
+        (
+            Cow::Owned(ctx.localization.display("routes.muddy_road.objective")),
+            Cow::Owned(ctx.localization.display("routes.muddy_road.bonus")),
+        )
+    } else {
+        (
+            Cow::Borrowed(mission.objective.as_str()),
+            Cow::Borrowed(mission.bonus_objective.as_str()),
+        )
+    };
     draw_text_block_ex(
         &mission.name,
         rect.x,
-        rect.y + 1.0,
+        rect.y,
         rect.w,
-        33.0,
-        TextStyle::new(24.0, INK),
-        12.0,
-    );
-    draw_type_badge(
-        Rect::new(rect.x, rect.y + 37.0, 74.0, 23.0),
-        &mission.mission_type,
+        58.0,
+        TextStyle::new(28.0, INK),
+        14.0,
     );
     draw_text_block_ex(
-        &route_label,
-        rect.x + 84.0,
-        rect.y + 37.0,
-        rect.w - 84.0,
-        32.0,
-        TextStyle::new(13.0, MUTED).with_line_gap(1.0),
-        9.0,
-    );
-    draw_text_block_ex(
-        &mission.cargo,
+        &objective,
         rect.x,
-        rect.y + 70.0,
+        rect.y + 66.0,
         rect.w,
-        26.0,
-        TextStyle::new(18.0, UI_GOLD),
+        56.0,
+        TextStyle::new(18.0, INK).with_line_gap(2.0),
+        11.0,
+    );
+    draw_text_block_ex(
+        &format!("Bonus: {bonus}"),
+        rect.x,
+        rect.y + 126.0,
+        rect.w,
+        37.0,
+        TextStyle::new(15.0, MUTED).with_line_gap(1.0),
         10.0,
     );
-    draw_text_block_ex(
-        &mission.objective,
-        rect.x,
-        rect.y + 97.0,
-        rect.w,
-        43.0,
-        TextStyle::new(14.0, MUTED).with_line_gap(2.0),
-        9.0,
-    );
-    draw_line(
-        rect.x,
-        rect.y + 143.0,
-        rect.x + rect.w,
-        rect.y + 143.0,
-        1.0,
-        GOLD_SOFT,
-    );
-    draw_ui_text_ex(
-        "Bonus:",
-        rect.x,
-        rect.y + 157.0,
-        TextStyle::new(12.0, UI_GOLD).params(),
-    );
-    draw_text_block_ex(
-        &mission.bonus_objective,
-        rect.x + 50.0,
-        rect.y + 145.0,
-        rect.w - 50.0,
-        29.0,
-        TextStyle::new(12.0, MUTED).with_line_gap(1.0),
-        8.0,
-    );
-
-    let footer = Rect::new(rect.x, rect.y + 176.0, rect.w, 28.0);
-    draw_panel_with_fill(footer, Color::new(0.050, 0.060, 0.046, 0.92), false);
-    draw_reward(
-        vec2(footer.x + 26.0, footer.y + 19.0),
-        effective_reward(ctx, mission),
-        13.0,
-    );
-    draw_mission_status(
-        Rect::new(footer.right() - 100.0, footer.y + 5.0, 90.0, 18.0),
-        ctx.session.campaign.is_mission_unlocked(mission),
-        &ctx.session.campaign.mission_unlock_label(mission),
-    );
+    if let Some(distance) = distance {
+        draw_text_block_ex(
+            distance,
+            rect.x,
+            rect.y + 168.0,
+            rect.w,
+            26.0,
+            TextStyle::new(16.0, UI_GOLD),
+            12.0,
+        );
+    }
 }
 
 fn draw_route_choices(
     ctx: &UiContext<'_>,
     mission: &MissionDef,
+    selected: &RouteChoiceDef,
+    distance: &str,
     rect: Rect,
     mouse: Vec2,
     actions: &mut Vec<UiAction>,
 ) {
-    if mission.route_choices.is_empty() {
-        draw_text_block(
-            &mission.route,
-            rect.x + 8.0,
-            rect.y + 26.0,
-            rect.w - 16.0,
-            54.0,
-            22.0,
-            2.0,
-            INK,
-        );
-        draw_route_stats(
-            ctx,
-            mission,
-            Rect::new(rect.x + 4.0, rect.y + 100.0, rect.w - 8.0, 42.0),
-        );
-        return;
-    }
-    let selected_id = ctx.session.campaign.selected_route_choice_id(mission);
-    let selected_index = mission
-        .route_choices
-        .iter()
-        .position(|choice| Some(choice.id.as_str()) == selected_id)
-        .unwrap_or(0);
-    let label = if mission.route_choices.len() > 2 {
-        format!(
-            "Route {} / {}",
-            selected_index + 1,
-            mission.route_choices.len()
-        )
+    let choices = &mission.route_choices;
+    let mut summary_y = rect.y + 67.0;
+    if choices.len() > 2 {
+        let index = choices
+            .iter()
+            .position(|choice| choice.id == selected.id)
+            .unwrap_or(0);
+        draw_choice_carousel(choices, index, rect, mouse, actions);
+        summary_y += 27.0;
     } else {
-        "Route Choice".to_owned()
-    };
-    draw_compact_section_label(
-        &label,
-        Rect::new(rect.x + 4.0, rect.y - 10.0, rect.w - 8.0, 24.0),
-    );
-    if mission.route_choices.len() > 2 {
-        let previous = Rect::new(rect.x, rect.y + 24.0, 60.0, 60.0);
-        let next = Rect::new(rect.right() - 60.0, previous.y, 60.0, 60.0);
-        let current = Rect::new(previous.right() + 6.0, previous.y, rect.w - 132.0, 60.0);
-        if draw_route_navigation(previous, "Prev", selected_index > 0, mouse) {
-            actions.push(UiAction::SelectRouteChoice(
-                mission.route_choices[selected_index - 1].id.clone(),
-            ));
-        }
-        draw_route_choice_button(current, &mission.route_choices[selected_index], true, mouse);
-        if draw_route_navigation(
-            next,
-            "Next",
-            selected_index + 1 < mission.route_choices.len(),
-            mouse,
-        ) {
-            actions.push(UiAction::SelectRouteChoice(
-                mission.route_choices[selected_index + 1].id.clone(),
-            ));
-        }
-    } else {
-        let visible_choices = mission.route_choices.len().max(1);
         let gap = 8.0;
-        let button_width =
-            (rect.w - gap * (visible_choices.saturating_sub(1) as f32)) / visible_choices as f32;
-        for (index, choice) in mission.route_choices.iter().enumerate() {
-            let button = Rect::new(
-                rect.x + index as f32 * (button_width + gap),
-                rect.y + 24.0,
-                button_width,
-                42.0,
-            );
-            let selected = selected_id == Some(choice.id.as_str());
-            if draw_route_choice_button(button, choice, selected, mouse) {
+        let width = (rect.w - gap * (choices.len() - 1) as f32) / choices.len() as f32;
+        for (index, choice) in choices.iter().enumerate() {
+            let button = Rect::new(rect.x + index as f32 * (width + gap), rect.y, width, 54.0);
+            if draw_route_choice_button(button, choice, choice.id == selected.id, mouse) {
                 actions.push(UiAction::SelectRouteChoice(choice.id.clone()));
             }
         }
     }
 
-    let selected = ctx.session.campaign.selected_route_choice(mission);
-    let description = selected
-        .map(|choice| choice.description.as_str())
-        .unwrap_or(mission.route.as_str());
-    draw_text_block(
-        description,
-        rect.x + 8.0,
-        rect.y
-            + if mission.route_choices.len() > 2 {
-                92.0
-            } else {
-                84.0
-            },
-        rect.w - 16.0,
-        if mission.route_choices.len() > 2 {
-            26.0
-        } else {
-            34.0
-        },
-        15.0,
-        2.0,
-        MUTED,
-    );
-    draw_route_stats(
-        ctx,
-        mission,
-        Rect::new(rect.x + 4.0, rect.y + 132.0, rect.w - 8.0, 42.0),
-    );
-}
-
-fn draw_route_navigation(rect: Rect, label: &str, enabled: bool, mouse: Vec2) -> bool {
-    let hovered = enabled && rect.contains_point(mouse);
-    draw_panel_with_fill(rect, Color::new(0.050, 0.052, 0.046, 0.92), hovered);
-    draw_text_centered_in_box(
-        label,
+    let description = if mission.id == "muddy_road" && selected.id == "wagon_track" {
+        Cow::Owned(ctx.localization.display("routes.muddy_road.wagon_track"))
+    } else {
+        Cow::Borrowed(selected.description.as_str())
+    };
+    draw_text_block_ex(
+        &description,
         rect.x,
-        rect.y,
+        summary_y,
         rect.w,
-        rect.h,
-        14.0,
-        if enabled { INK } else { MUTED },
+        54.0,
+        TextStyle::new(17.0, MUTED).with_line_gap(2.0),
+        10.0,
     );
-    hovered && is_mouse_button_released(MouseButton::Left)
+    let stats = match route_pressure(mission, selected) {
+        Some(pressure) => format!("{distance}  ·  {pressure}"),
+        None => distance.to_owned(),
+    };
+    draw_text_block_ex(
+        &stats,
+        rect.x,
+        summary_y + 60.0,
+        rect.w,
+        40.0,
+        TextStyle::new(16.0, UI_GOLD),
+        11.0,
+    );
 }
 
-fn draw_compact_section_label(label: &str, rect: Rect) {
-    draw_line(
-        rect.x,
-        rect.y + rect.h * 0.5,
-        rect.x + 82.0,
-        rect.y + rect.h * 0.5,
-        1.0,
-        GOLD_SOFT,
-    );
-    draw_line(
-        rect.right() - 82.0,
-        rect.y + rect.h * 0.5,
-        rect.right(),
-        rect.y + rect.h * 0.5,
-        1.0,
-        GOLD_SOFT,
-    );
+fn draw_choice_carousel(
+    choices: &[RouteChoiceDef],
+    index: usize,
+    rect: Rect,
+    mouse: Vec2,
+    actions: &mut Vec<UiAction>,
+) {
+    let previous = Rect::new(rect.x, rect.y, 64.0, 54.0);
+    let next = Rect::new(rect.right() - 64.0, rect.y, 64.0, 54.0);
+    let current = Rect::new(previous.right() + 6.0, rect.y, rect.w - 140.0, 54.0);
+    if virtual_button(previous, "Prev", index > 0, ButtonTone::Secondary, mouse) {
+        actions.push(UiAction::SelectRouteChoice(choices[index - 1].id.clone()));
+    }
+    draw_route_choice_button(current, &choices[index], true, mouse);
+    if virtual_button(
+        next,
+        "Next",
+        index + 1 < choices.len(),
+        ButtonTone::Secondary,
+        mouse,
+    ) {
+        actions.push(UiAction::SelectRouteChoice(choices[index + 1].id.clone()));
+    }
+
     draw_text_centered_in_box(
-        label,
-        rect.x + 88.0,
-        rect.y + 2.0,
-        rect.w - 176.0,
-        rect.h - 4.0,
+        &format!("{} / {}", index + 1, choices.len()),
+        current.x,
+        current.bottom() + 5.0,
+        current.w,
+        30.0,
         14.0,
-        UI_GOLD,
+        MUTED,
     );
 }
 
@@ -525,178 +402,122 @@ fn draw_route_choice_button(
     mouse: Vec2,
 ) -> bool {
     let hovered = rect.contains_point(mouse);
-    draw_panel_with_fill(
-        rect,
-        if selected {
-            Color::new(0.060, 0.160, 0.090, 0.96)
-        } else if hovered {
-            Color::new(0.105, 0.095, 0.066, 0.96)
-        } else {
-            Color::new(0.050, 0.052, 0.046, 0.92)
-        },
-        selected,
-    );
-    draw_route_icon(vec2(rect.x + 22.0, rect.y + 22.0), selected);
+    let fill = if selected {
+        Color::new(0.060, 0.160, 0.090, 0.96)
+    } else if hovered {
+        Color::new(0.105, 0.095, 0.066, 0.96)
+    } else {
+        Color::new(0.050, 0.052, 0.046, 0.92)
+    };
+    draw_panel_with_fill(rect, fill, selected);
     draw_text_centered_in_box(
         &choice.name,
-        rect.x + 42.0,
-        rect.y + 7.0,
-        rect.w - 48.0,
-        rect.h - 14.0,
-        15.0,
+        rect.x + 8.0,
+        rect.y + 2.0,
+        rect.w - 16.0,
+        rect.h - 4.0,
+        17.0,
         INK,
     );
     hovered && is_mouse_button_released(MouseButton::Left)
 }
 
-fn draw_route_stats(ctx: &UiContext<'_>, mission: &MissionDef, rect: Rect) {
-    let half = (rect.w - 8.0) * 0.5;
-    let distance = Rect::new(rect.x, rect.y, half, rect.h);
-    let weight = Rect::new(rect.x + half + 8.0, rect.y, half, rect.h);
-    draw_panel_with_fill(distance, Color::new(0.045, 0.050, 0.042, 0.94), false);
-    draw_panel_with_fill(weight, Color::new(0.045, 0.050, 0.042, 0.94), false);
-    draw_route_icon(vec2(distance.x + 20.0, distance.y + 22.0), true);
-    draw_stat_text(
-        distance,
-        "Distance",
-        &format!("{:.0} m", effective_distance(ctx, mission)),
-    );
-    draw_cargo_icon(vec2(weight.x + 20.0, weight.y + 22.0));
-    draw_stat_text(
-        weight,
-        "Route rating",
-        &format!(
-            "{:.1}x",
-            selected_route_choice(ctx, mission)
-                .map(|choice| mission.difficulty + choice.difficulty_delta)
-                .unwrap_or(mission.difficulty)
-                .max(0.6)
-        ),
-    );
+fn route_pressure(mission: &MissionDef, selected: &RouteChoiceDef) -> Option<&'static str> {
+    let rating = |choice: &RouteChoiceDef| (mission.difficulty + choice.difficulty_delta).max(0.6);
+    let current = rating(selected);
+    let (has_lighter, has_heavier) =
+        mission
+            .route_choices
+            .iter()
+            .fold((false, false), |(has_lighter, has_heavier), choice| {
+                let other = rating(choice);
+                (
+                    has_lighter || other < current,
+                    has_heavier || other > current,
+                )
+            });
+    match (has_lighter, has_heavier) {
+        (false, true) => Some("Lower enemy pressure"),
+        (true, false) => Some("Higher enemy pressure"),
+        (true, true) => Some("Moderate enemy pressure"),
+        (false, false) => None,
+    }
 }
 
-fn draw_stat_text(rect: Rect, label: &str, value: &str) {
-    draw_text_centered_in_box(
-        label,
-        rect.x + 44.0,
-        rect.y + 8.0,
-        rect.w - 50.0,
-        14.0,
-        11.0,
-        UI_GOLD,
+fn draw_road_conditions(ctx: &UiContext<'_>, rect: Rect, enemies: &[&str], hazards: &[&str]) {
+    draw_text_block_ex(
+        "Road Conditions",
+        rect.x,
+        rect.y,
+        rect.w,
+        34.0,
+        TextStyle::new(18.0, UI_GOLD),
+        12.0,
     );
-    draw_text_centered_in_box(
-        value,
-        rect.x + 44.0,
-        rect.y + 24.0,
-        rect.w - 50.0,
-        18.0,
-        15.0,
-        INK,
-    );
+
+    let width = (rect.w - 10.0) * 0.5;
+    let left = Rect::new(rect.x, rect.y + 39.0, width, rect.h - 39.0);
+    let hazard_column = if enemies.is_empty() {
+        left
+    } else {
+        Rect::new(left.right() + 10.0, left.y, width, left.h)
+    };
+    draw_condition_list(ctx, left, enemies, false);
+    draw_condition_list(ctx, hazard_column, hazards, true);
 }
 
-fn draw_mix_tiles(
-    assets: &macroquad_toolkit::assets::AssetManager,
-    rect: Rect,
-    title: &str,
-    values: &[String],
-    hazard: bool,
-) {
-    draw_text_centered_in_box(title, rect.x, rect.y, rect.w, 20.0, 16.0, UI_GOLD);
-    for (index, value) in compact_mix(values.to_vec(), 4).iter().enumerate() {
-        let tile = Rect::new(rect.x, rect.y + 32.0 + index as f32 * 35.0, rect.w, 29.0);
-        let color = if hazard {
-            Color::new(0.23, 0.14, 0.045, 0.94)
+fn draw_condition_list(ctx: &UiContext<'_>, rect: Rect, values: &[&str], hazard: bool) {
+    const LIMIT: usize = 4;
+    for (index, value) in values.iter().take(LIMIT).enumerate() {
+        let bounds = Rect::new(rect.x, rect.y + index as f32 * 35.0, rect.w, 35.0);
+        let overflow = index == LIMIT - 1 && values.len() > LIMIT;
+        let (label, label_x) = if overflow {
+            (format!("+{} more", values.len() - index), bounds.x)
         } else {
-            Color::new(0.23, 0.085, 0.060, 0.94)
+            draw_mini_icon(
+                ctx.assets,
+                vec2(bounds.x + 15.0, bounds.y + 18.0),
+                value,
+                hazard,
+            );
+            (display_name(value), bounds.x + 35.0)
         };
-        draw_panel_with_fill(tile, color, false);
-        draw_mini_icon(assets, vec2(tile.x + 22.0, tile.y + 16.0), value, hazard);
-        draw_text_centered_in_box(
-            &display_name(value),
-            tile.x + 42.0,
-            tile.y + 6.0,
-            tile.w - 48.0,
-            tile.h - 10.0,
-            12.0,
-            INK,
+        draw_text_block_ex(
+            &label,
+            label_x,
+            bounds.y + 2.0,
+            bounds.right() - label_x,
+            bounds.h - 4.0,
+            TextStyle::new(15.0, INK).with_line_gap(1.0),
+            10.0,
         );
     }
 }
 
-fn prepare_loadout_button(rect: Rect, enabled: bool, mouse: Vec2) -> bool {
-    let hovered = enabled && rect.contains_point(mouse);
-    draw_panel_with_fill(
-        rect,
-        if !enabled {
-            Color::new(0.06, 0.06, 0.055, 0.82)
-        } else if hovered {
-            Color::new(0.08, 0.25, 0.13, 0.98)
-        } else {
-            Color::new(0.060, 0.160, 0.090, 0.98)
-        },
-        enabled,
-    );
-    draw_text_centered_in_box(
-        "Prepare Loadout",
-        rect.x + 8.0,
-        rect.y,
-        rect.w - 16.0,
-        rect.h,
-        18.0,
-        if enabled { INK } else { MUTED },
-    );
-    hovered && is_mouse_button_released(MouseButton::Left)
-}
-
-fn selected_route_choice<'a>(
-    ctx: &UiContext<'_>,
+fn effective_mixes<'a>(
     mission: &'a MissionDef,
-) -> Option<&'a RouteChoiceDef> {
-    ctx.session.campaign.selected_route_choice(mission)
-}
-
-fn effective_distance(ctx: &UiContext<'_>, mission: &MissionDef) -> f32 {
-    selected_route_choice(ctx, mission)
-        .map(|choice| mission.distance + choice.distance_delta)
-        .unwrap_or(mission.distance)
-        .max(420.0)
-}
-
-fn effective_reward(ctx: &UiContext<'_>, mission: &MissionDef) -> i64 {
-    selected_route_choice(ctx, mission)
-        .map(|choice| mission.base_reward + choice.reward_delta)
-        .unwrap_or(mission.base_reward)
-        .max(0)
-}
-
-fn effective_mixes(ctx: &UiContext<'_>, mission: &MissionDef) -> (Vec<String>, Vec<String>) {
-    let mut enemies = mission.enemy_mix.clone();
-    let mut hazards = mission.hazard_mix.clone();
-    if let Some(choice) = selected_route_choice(ctx, mission) {
-        enemies.extend(choice.enemy_add.iter().cloned());
-        hazards.extend(choice.hazard_add.iter().cloned());
+    choice: Option<&'a RouteChoiceDef>,
+) -> (Vec<&'a str>, Vec<&'a str>) {
+    let (mut enemies, mut hazards) = (Vec::new(), Vec::new());
+    for id in mission
+        .enemy_mix
+        .iter()
+        .chain(choice.into_iter().flat_map(|route| &route.enemy_add))
+    {
+        if !enemies.contains(&id.as_str()) {
+            enemies.push(id.as_str());
+        }
     }
-    let mut seen = std::collections::HashSet::new();
-    enemies.retain(|id| seen.insert(id.clone()));
-    seen.clear();
-    hazards.retain(|id| seen.insert(id.clone()));
-    (compact_mix(enemies, 4), compact_mix(hazards, 4))
-}
-
-fn compact_mix(values: Vec<String>, limit: usize) -> Vec<String> {
-    if values.len() <= limit {
-        return values;
+    for id in mission
+        .hazard_mix
+        .iter()
+        .chain(choice.into_iter().flat_map(|route| &route.hazard_add))
+    {
+        if !hazards.contains(&id.as_str()) {
+            hazards.push(id.as_str());
+        }
     }
-
-    let hidden = values.len() - limit;
-    let mut compact = values
-        .into_iter()
-        .take(limit.saturating_sub(1))
-        .collect::<Vec<_>>();
-    compact.push(format!("{} more", hidden + 1));
-    compact
+    (enemies, hazards)
 }
 
 #[cfg(test)]

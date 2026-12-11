@@ -1,12 +1,11 @@
-//! Thumbnail, badge, and small icon drawing for the routes screen.
+//! Thumbnail and icon drawing for the Routes screen.
 
 use super::sprites::{draw_atlas_sprite, draw_character, draw_world};
-use super::upgrade_visuals::{draw_panel_with_fill, GOLD as UI_GOLD, INK, MUTED};
+use super::upgrade_visuals::{draw_panel_with_fill, GOLD as UI_GOLD, MUTED};
 use crate::data::MissionDef;
 use macroquad::prelude::*;
 use macroquad_toolkit::assets::AssetManager;
 use macroquad_toolkit::prelude::*;
-use macroquad_toolkit::ui::draw_ui_text_ex;
 
 pub(super) fn draw_mission_thumbnail(assets: &AssetManager, rect: Rect, mission: &MissionDef) {
     draw_panel_with_fill(rect, thumbnail_background(&mission.mission_type), false);
@@ -33,119 +32,54 @@ pub(super) fn draw_mission_thumbnail(assets: &AssetManager, rect: Rect, mission:
     );
 }
 
-pub(super) fn draw_type_badge(rect: Rect, mission_type: &str) {
-    let (label, color) = mission_type_style(mission_type);
-    draw_panel_with_fill(rect, color, false);
+pub(super) fn draw_reward(rect: Rect, reward: i64) {
     draw_text_centered_in_box(
-        label,
-        rect.x + 5.0,
-        rect.y + 5.0,
-        rect.w - 10.0,
-        rect.h - 10.0,
-        12.0,
-        INK,
-    );
-}
-
-pub(super) fn draw_mission_status(rect: Rect, unlocked: bool, lock_label: &str) {
-    let label = if unlocked { "Available" } else { lock_label };
-    draw_panel_with_fill(
-        rect,
-        if unlocked {
-            Color::new(0.06, 0.18, 0.08, 0.92)
-        } else {
-            Color::new(0.13, 0.12, 0.09, 0.92)
-        },
-        false,
-    );
-    if unlocked {
-        draw_check(vec2(rect.x + 12.0, rect.y + rect.h * 0.5));
-    } else {
-        draw_lock(vec2(rect.x + 12.0, rect.y + rect.h * 0.5), 0.72);
-    }
-    draw_text_centered_in_box(
-        label,
-        rect.x + 24.0,
-        rect.y + 4.0,
-        rect.w - 28.0,
-        rect.h - 8.0,
-        11.0,
-        if unlocked {
-            Color::new(0.58, 0.82, 0.36, 1.0)
-        } else {
-            MUTED
-        },
-    );
-}
-
-pub(super) fn draw_reward(pos: Vec2, reward: i64, font_size: f32) {
-    draw_coin_icon(vec2(pos.x, pos.y - 5.0), 0.55);
-    draw_ui_text_ex(
-        &format!("{} Gold", reward),
-        pos.x + 20.0,
-        pos.y,
-        TextStyle::new(font_size, INK).params(),
-    );
-}
-
-fn draw_coin_icon(pos: Vec2, scale: f32) {
-    draw_circle(pos.x, pos.y, 11.0 * scale, UI_GOLD);
-    draw_circle_lines(
-        pos.x,
-        pos.y,
-        11.0 * scale,
-        1.5 * scale,
-        Color::new(0.34, 0.20, 0.03, 1.0),
-    );
-    draw_circle_lines(
-        pos.x,
-        pos.y,
-        6.0 * scale,
-        1.0 * scale,
-        Color::new(0.98, 0.82, 0.34, 1.0),
-    );
-}
-
-pub(super) fn draw_route_icon(pos: Vec2, active: bool) {
-    let color = if active { UI_GOLD } else { MUTED };
-    draw_circle_lines(pos.x, pos.y, 12.0, 2.0, color);
-    for i in 0..6 {
-        let angle = i as f32 * std::f32::consts::TAU / 6.0;
-        draw_line(
-            pos.x,
-            pos.y,
-            pos.x + angle.cos() * 12.0,
-            pos.y + angle.sin() * 12.0,
-            1.5,
-            color,
-        );
-    }
-}
-
-pub(super) fn draw_cargo_icon(pos: Vec2) {
-    draw_rectangle(
-        pos.x - 10.0,
-        pos.y - 9.0,
-        20.0,
-        18.0,
-        Color::new(0.52, 0.38, 0.18, 1.0),
-    );
-    draw_rectangle_lines(pos.x - 10.0, pos.y - 9.0, 20.0, 18.0, 2.0, UI_GOLD);
-    draw_line(
-        pos.x - 6.0,
-        pos.y - 2.0,
-        pos.x + 6.0,
-        pos.y - 2.0,
-        2.0,
+        &format!("{reward} Gold"),
+        rect.x,
+        rect.y,
+        rect.w,
+        rect.h,
+        19.0,
         UI_GOLD,
     );
 }
 
+pub(super) fn draw_lock(pos: Vec2, color: Color) {
+    draw_circle_lines(pos.x, pos.y - 5.0, 7.0, 2.0, color);
+    draw_rectangle(pos.x - 10.0, pos.y - 2.0, 20.0, 14.0, color);
+    draw_circle(pos.x, pos.y + 4.0, 2.0, Color::new(0.04, 0.05, 0.04, 1.0));
+}
+
 pub(super) fn draw_mini_icon(assets: &AssetManager, pos: Vec2, value: &str, hazard: bool) {
-    if hazard {
-        draw_world(assets, value, pos, vec2(32.0, 28.0), WHITE);
-    } else {
-        draw_character(assets, value, pos, vec2(34.0, 34.0), WHITE);
+    if !hazard {
+        draw_character(assets, value, pos, vec2(28.0, 28.0), WHITE);
+        return;
+    }
+
+    match value {
+        "rockslide" => draw_world(assets, "rocks", pos, vec2(28.0, 26.0), WHITE),
+        "cursed_fog" => {
+            for (x, y) in [(-9.0, -6.0), (-12.0, 0.0), (-8.0, 6.0)] {
+                draw_line(
+                    pos.x + x,
+                    pos.y + y,
+                    pos.x + x + 19.0,
+                    pos.y + y,
+                    2.0,
+                    MUTED,
+                );
+            }
+        }
+        "night_stretch" => {
+            draw_circle(pos.x, pos.y, 10.0, MUTED);
+            draw_circle(
+                pos.x + 5.0,
+                pos.y - 4.0,
+                8.0,
+                Color::new(0.04, 0.05, 0.04, 1.0),
+            );
+        }
+        _ => draw_world(assets, value, pos, vec2(28.0, 26.0), WHITE),
     }
 }
 
@@ -157,21 +91,6 @@ fn thumbnail_background(mission_type: &str) -> Color {
         "princess_escort" | "royal_banquet_supplies" => Color::new(0.13, 0.09, 0.16, 1.0),
         "siege_supply_run" | "prisoner_escort" => Color::new(0.14, 0.105, 0.075, 1.0),
         _ => Color::new(0.055, 0.12, 0.08, 1.0),
-    }
-}
-
-fn mission_type_style(mission_type: &str) -> (&'static str, Color) {
-    match mission_type {
-        "prisoner_escort" => ("Prisoner", Color::new(0.42, 0.18, 0.09, 0.94)),
-        "princess_escort" => ("Royal", Color::new(0.26, 0.12, 0.38, 0.94)),
-        "medicine_run" => ("Medicine", Color::new(0.08, 0.24, 0.34, 0.94)),
-        "gold_shipment" => ("Gold", Color::new(0.42, 0.27, 0.02, 0.94)),
-        "monster_egg_transport" => ("Egg", Color::new(0.18, 0.28, 0.12, 0.94)),
-        "refugee_escort" => ("Refugees", Color::new(0.10, 0.18, 0.32, 0.94)),
-        "royal_banquet_supplies" => ("Banquet", Color::new(0.30, 0.15, 0.32, 0.94)),
-        "siege_supply_run" => ("Siege", Color::new(0.38, 0.12, 0.12, 0.94)),
-        "time_delivery" => ("Timer", Color::new(0.25, 0.12, 0.34, 0.94)),
-        _ => ("Cargo", Color::new(0.08, 0.26, 0.12, 0.94)),
     }
 }
 
@@ -559,33 +478,3 @@ fn draw_threat_icon(pos: Vec2, value: &str) {
 }
 
 */
-fn draw_check(pos: Vec2) {
-    draw_circle_lines(pos.x, pos.y, 7.0, 2.0, Color::new(0.46, 0.78, 0.28, 1.0));
-    draw_line(
-        pos.x - 5.0,
-        pos.y,
-        pos.x - 2.0,
-        pos.y + 4.0,
-        2.0,
-        Color::new(0.46, 0.78, 0.28, 1.0),
-    );
-    draw_line(
-        pos.x - 2.0,
-        pos.y + 4.0,
-        pos.x + 5.0,
-        pos.y - 5.0,
-        2.0,
-        Color::new(0.46, 0.78, 0.28, 1.0),
-    );
-}
-
-fn draw_lock(pos: Vec2, scale: f32) {
-    draw_rectangle(
-        pos.x - 7.0 * scale,
-        pos.y - 1.0 * scale,
-        14.0 * scale,
-        10.0 * scale,
-        MUTED,
-    );
-    draw_circle_lines(pos.x, pos.y - 2.0 * scale, 7.0 * scale, 2.0 * scale, MUTED);
-}

@@ -45,6 +45,15 @@ impl Game {
                     self.notifications.warning("No saved campaign");
                 }
             }
+            UiAction::InspectLockedRoute(id) => {
+                let campaign = &self.session.campaign;
+                if let Some(mission) = self.data.missions.get(id) {
+                    if campaign.is_mission_near_unlock(mission) {
+                        self.notifications
+                            .info(campaign.mission_unlock_label(mission));
+                    }
+                }
+            }
             UiAction::BrowseRoutes(page) => self.session.route_page = Some(*page),
             UiAction::OpenMap => self.session.open_map(),
             UiAction::OpenLoadout => self.session.open_loadout(),

@@ -33,40 +33,29 @@ pub(super) fn draw_top_nav(
         1.0,
         with_alpha(UI_GOLD, 0.4),
     );
-    draw_crest(Rect::new(42.0, 16.0, 56.0, 56.0));
-    draw_text_block_ex(
-        title,
-        115.0,
-        13.0,
-        310.0,
-        42.0,
-        TextStyle::new(32.0, INK),
-        16.0,
-    );
-    let detail = if screen == Screen::MissionMap {
-        let records = campaign
-            .records
-            .values()
-            .filter(|record| record.completions > 0);
-        let (cleared, stars) = records.fold((0, 0u32), |(n, stars), r| {
-            (n + 1, stars + u32::from(r.best_stars))
-        });
-        format!(
-            "{cleared}/{} cleared  ·  {stars} stars",
-            ctx.data.missions_ordered().len()
-        )
+    let balance = format!("{} gold", campaign.gold);
+    if screen == Screen::MissionMap {
+        draw_text_block(&balance, 44.0, 26.0, 180.0, 38.0, 22.0, 0.0, UI_GOLD);
+        if let Some(notice) = ctx.notice {
+            draw_notice(notice, Rect::new(244.0, 26.0, 300.0, 38.0));
+        }
     } else {
-        format!("Campaign rank {}", campaign.campaign_rank)
-    };
-    draw_text_block(&detail, 116.0, 55.0, 210.0, 24.0, 15.0, 0.0, MUTED);
-    draw_text_right(
-        &format!("{} gold", campaign.gold),
-        544.0,
-        42.0,
-        TextStyle::new(22.0, UI_GOLD),
-    );
-    if let Some(notice) = ctx.notice {
-        draw_notice(notice, Rect::new(337.0, 48.0, 207.0, 33.0));
+        draw_crest(Rect::new(42.0, 16.0, 56.0, 56.0));
+        draw_text_block_ex(
+            title,
+            115.0,
+            13.0,
+            310.0,
+            42.0,
+            TextStyle::new(32.0, INK),
+            16.0,
+        );
+        let detail = format!("Campaign rank {}", campaign.campaign_rank);
+        draw_text_block(&detail, 116.0, 55.0, 210.0, 24.0, 15.0, 0.0, MUTED);
+        draw_text_right(&balance, 544.0, 42.0, TextStyle::new(22.0, UI_GOLD));
+        if let Some(notice) = ctx.notice {
+            draw_notice(notice, Rect::new(337.0, 48.0, 207.0, 33.0));
+        }
     }
     let nav = [
         (

@@ -84,6 +84,7 @@ impl Game {
                 self.session.select_mission("muddy_road");
                 self.session.open_map();
             }
+            "map_start" => self.session.open_map(),
             "map_late" => {
                 for mission in self.data.missions_ordered() {
                     self.session.campaign.records.insert(
@@ -101,8 +102,7 @@ impl Game {
                 self.session.open_map();
             }
             "map" => {
-                // Seed a few cleared routes so the header progress reads
-                // non-zero and more of the map is unlocked.
+                // Seed enough cleared routes to show a mix of open and locked cards.
                 let cleared = if crate::release_mode::is_demo() {
                     vec![("muddy_road", 3)]
                 } else {

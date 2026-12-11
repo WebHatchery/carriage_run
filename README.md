@@ -39,6 +39,12 @@ driving controls. Expedition choices and their consequences stay together.
 The Field Guide holds longer descriptions. Paging and navigation use visible
 buttons that work with a pointer or touch.
 
+On Routes, choose a contract from the illustrated cards, then compare the
+available roads in the briefing. The briefing shows the objective, bonus,
+distance, conditions, and reward before Continue opens the Loadout screen.
+Hover over or tap a lock to see its prerequisite. The cards wrap within the
+same logical layout at 1920×1080 and 960×540.
+
 Before setting out, the visible Menu opens a panel for saving to the active
 slot, loading that save, returning to the title, or exiting the game. Back
 closes the panel and keeps the current camp screen and route selection.

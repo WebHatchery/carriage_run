@@ -80,6 +80,7 @@ pub enum UiAction {
     PauseGame,
     ResumeGame,
     SelectMission(String),
+    InspectLockedRoute(String),
     BrowseRoutes(usize),
     SelectRouteChoice(String),
     SelectGuard(String),
