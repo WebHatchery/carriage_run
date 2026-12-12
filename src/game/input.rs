@@ -84,6 +84,15 @@ impl Game {
 
     pub(super) fn handle_global_keys(&mut self) {
         if is_key_pressed(KeyCode::Escape) {
+            let game_owns_escape = self.session.pending_confirm.is_some()
+                || self.session.camp_menu_open
+                || matches!(
+                    self.session.screen,
+                    Screen::Playing | Screen::Paused | Screen::Settings
+                );
+            if game_owns_escape && !macroquad_toolkit::menu::take_escape() {
+                return;
+            }
             if self.session.pending_confirm.is_some() {
                 self.events.push(UiAction::DismissConfirm);
                 return;
@@ -95,9 +104,7 @@ impl Game {
             match self.session.screen {
                 Screen::Playing => self.events.push(UiAction::PauseGame),
                 Screen::Paused => self.events.push(UiAction::ResumeGame),
-                Screen::Settings if self.session.settings_origin() == Some(Screen::Paused) => {
-                    self.events.push(UiAction::CloseSettings)
-                }
+                Screen::Settings => self.events.push(UiAction::CloseSettings),
                 _ => {}
             }
             return;

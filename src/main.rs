@@ -59,12 +59,20 @@ async fn main() {
                 )
             });
             capture::run_capture_once(&config, |dt| {
+                let show_game = macroquad_toolkit::menu::begin_frame();
                 if let Some(profiler) = profiler.as_mut() {
-                    let update_start = std::time::Instant::now();
-                    game.update(dt);
-                    let update_elapsed = update_start.elapsed();
+                    let update_elapsed = if show_game {
+                        let update_start = std::time::Instant::now();
+                        game.update(dt);
+                        update_start.elapsed()
+                    } else {
+                        std::time::Duration::ZERO
+                    };
                     let draw_start = std::time::Instant::now();
-                    game.draw();
+                    if show_game {
+                        game.draw();
+                        macroquad_toolkit::menu::end_frame();
+                    }
                     profiler.record(
                         update_elapsed,
                         draw_start.elapsed(),
@@ -72,8 +80,14 @@ async fn main() {
                         screen_height() as u32,
                     );
                 } else {
-                    game.update(dt);
-                    game.draw();
+                    if show_game {
+                        game.update(dt);
+                        game.draw();
+                        macroquad_toolkit::menu::end_frame();
+                    }
+                }
+                while let Some(event) = macroquad_toolkit::menu::take_event() {
+                    game.handle_menu(event);
                 }
             })
             .await;
@@ -105,8 +119,14 @@ async fn main() {
             game.request_exit();
         }
         let dt = get_frame_time().min(0.1);
-        game.update(dt);
-        game.draw();
+        if macroquad_toolkit::menu::begin_frame() {
+            game.update(dt);
+            game.draw();
+            macroquad_toolkit::menu::end_frame();
+        }
+        while let Some(event) = macroquad_toolkit::menu::take_event() {
+            game.handle_menu(event);
+        }
         let run = game.analytics_run_state();
         analytics.observe_run(run);
         analytics.update(matches!(

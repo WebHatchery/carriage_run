@@ -98,9 +98,6 @@ pub enum UiAction {
     TreatGuard(String),
     ToggleSetting(String),
     SetDifficulty(String),
-    ToggleRuntimeSetting(String),
-    CycleRuntimeSetting(String),
-    AdjustVolume(crate::settings::VolumeGroup, i8),
     BeginMission,
     OpenOutfitter,
     OpenRecords,
@@ -143,7 +140,6 @@ pub struct UiContext<'a> {
     pub active_save_slot: &'a str,
     pub tooltip: &'a RefCell<macroquad_toolkit::ui::HoverTooltip>,
     pub notice: Option<&'a Notification>,
-    pub controller_connected: bool,
     pub menu_selection: usize,
     pub options_tab: OptionsTab,
 }

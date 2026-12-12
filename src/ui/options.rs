@@ -1,7 +1,7 @@
 //! The shared Options screen and its tab navigation.
 
 use super::management::draw_gameplay_options;
-use super::settings_aux::{draw_audio_preferences, draw_runtime_preferences, draw_save_management};
+use super::settings_aux::draw_save_management;
 use super::upgrade_visuals::{draw_panel, GOLD, GOLD_SOFT, INK, MUTED, PANEL, PANEL_ALT};
 use super::widgets::{draw_menu_backdrop, draw_notice, virtual_button};
 use super::{UiAction, UiContext};
@@ -13,23 +13,16 @@ use macroquad_toolkit::ui::{draw_ui_text_ex, tab_bar_styled_at, TabOrientation, 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OptionsTab {
     Gameplay,
-    Display,
-    Audio,
     SaveSlots,
 }
 
 pub(super) fn draw_options(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
+    let tabs = [OptionsTab::Gameplay, OptionsTab::SaveSlots];
+    let labels = ["Gameplay", "Save Slots"];
     let has_save_slots = !matches!(
         ctx.session.settings_origin(),
         Some(Screen::Title | Screen::Paused)
     );
-    let tabs = [
-        OptionsTab::Gameplay,
-        OptionsTab::Display,
-        OptionsTab::Audio,
-        OptionsTab::SaveSlots,
-    ];
-    let labels = ["Gameplay", "Display & Controls", "Audio", "Save Slots"];
     let count = if has_save_slots {
         tabs.len()
     } else {
@@ -79,8 +72,6 @@ pub(super) fn draw_options(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<U
     let body = Rect::new(panel.x + 24.0, panel.y + 24.0, panel.w - 48.0, 440.0);
     match tabs[active] {
         OptionsTab::Gameplay => draw_gameplay_options(ctx, mouse, actions, body),
-        OptionsTab::Display => draw_runtime_preferences(ctx, mouse, actions, body),
-        OptionsTab::Audio => draw_audio_preferences(ctx, mouse, actions, body),
         OptionsTab::SaveSlots => draw_save_management(ctx, mouse, actions, body),
     }
 

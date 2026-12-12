@@ -8,6 +8,7 @@ mod capture;
 mod diagnostics;
 mod input;
 mod persistence;
+mod shared_settings;
 
 use crate::audio::GameAudio;
 use crate::data::GameData;
@@ -37,6 +38,7 @@ pub struct Game {
     gamepad: GamepadInput,
     menu_cursor: MenuCursor,
     options_tab: ui::OptionsTab,
+    settings_detail_return: bool,
     controller_connected: bool,
     window_activity: WindowActivity,
     input_enabled: bool,
@@ -86,6 +88,7 @@ impl Game {
         let placeholder = Image::gen_image_color(16, 16, Color::new(0.8, 0.2, 0.5, 1.0));
         assets.set_placeholder_texture_direct(Texture2D::from_image(&placeholder));
         let loaded_assets = assets.load_texture_configs(&data.texture_manifest).await;
+        shared_settings::style();
 
         let mut notifications = NotificationManager::new();
         let show_startup_diagnostics = diagnostics::startup_diagnostics_enabled();
@@ -96,10 +99,16 @@ impl Game {
             ));
         }
 
-        let settings = RuntimeSettings::load(&data.config.game_name);
+        let mut settings = RuntimeSettings::load(&data.config.game_name);
+        let capture = macroquad_toolkit::capture::capture_requested("CARRIAGE");
+        settings.display = shared_settings::install(&data.config.game_name, &settings);
+        shared_settings::install_game_page();
         #[cfg(not(target_arch = "wasm32"))]
-        if !macroquad_toolkit::capture::capture_requested("CARRIAGE") {
+        if !capture {
             set_fullscreen(settings.display.fullscreen);
+        }
+        if capture {
+            set_fullscreen(false);
         }
         settings.apply();
         settings.apply_resolution();
@@ -140,6 +149,7 @@ impl Game {
             gamepad: GamepadInput::new(),
             menu_cursor: MenuCursor::new(ui::session_menu_items(false).len()),
             options_tab: ui::OptionsTab::Gameplay,
+            settings_detail_return: false,
             controller_connected: false,
             window_activity: WindowActivity::new(),
             input_enabled: true,
@@ -156,11 +166,17 @@ impl Game {
             return game;
         }
         game.audio.apply_settings(&game.settings);
+        shared_settings::publish(&game.settings, &game.localizer);
         game.restore_title_campaign();
         game
     }
 
+    pub fn handle_menu(&mut self, event: macroquad_toolkit::menu::MenuEvent) {
+        self.handle_menu_event(event);
+    }
+
     pub fn update(&mut self, dt: f32) {
+        macroquad_toolkit::menu::set_in_game(self.session.screen != Screen::Title);
         self.notifications.update(dt);
         if self.startup_error.is_some() {
             return;
@@ -262,7 +278,6 @@ impl Game {
             active_save_slot: &self.session.campaign.active_save_slot,
             tooltip: &self.tooltip,
             notice: self.notifications.get_notifications().last(),
-            controller_connected: self.controller_connected,
             menu_selection: self.menu_cursor.index(),
             options_tab: self.options_tab,
         };

@@ -2,7 +2,7 @@
 
 use super::Game;
 use crate::state::Screen;
-use crate::ui::{OptionsTab, UiAction};
+use crate::ui::UiAction;
 
 impl Game {
     pub(super) fn apply_navigation_action(&mut self, action: &UiAction) -> bool {
@@ -63,11 +63,17 @@ impl Game {
             UiAction::OpenUpgrades => self.session.open_upgrades(),
             UiAction::OpenSettings => {
                 if self.session.screen != Screen::Settings {
-                    self.options_tab = OptionsTab::Gameplay;
-                    self.session.open_settings();
+                    super::shared_settings::publish(&self.settings, &self.localizer);
+                    macroquad_toolkit::menu::open_settings();
                 }
             }
-            UiAction::CloseSettings => self.session.close_settings(),
+            UiAction::CloseSettings => {
+                self.session.close_settings();
+                if self.settings_detail_return {
+                    self.settings_detail_return = false;
+                    macroquad_toolkit::menu::return_to_settings();
+                }
+            }
             UiAction::SelectOptionsTab(tab) => self.options_tab = *tab,
             UiAction::OpenCodex => self.session.open_codex(),
             UiAction::OpenCosmetics => self.session.open_cosmetics(),

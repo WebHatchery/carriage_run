@@ -12,13 +12,6 @@ fn legacy_resolution_settings_version() -> u8 {
     0
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum VolumeGroup {
-    Master,
-    Music,
-    Effects,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum DragPreference {

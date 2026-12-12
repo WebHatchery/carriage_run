@@ -28,7 +28,7 @@ fn every_locale_has_exactly_the_english_key_set() {
     let english = localizer.table_for(Language::English);
     assert_eq!(
         english.len(),
-        18,
+        41,
         "update the review packet when keyed scope changes"
     );
     for language in [Language::German, Language::French] {

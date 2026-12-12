@@ -31,6 +31,7 @@ impl Game {
 
     /// Seed a specific scene for the screenshot harness.
     pub fn begin_capture_scene(&mut self, scene: &str, baseline: &CaptureBaseline) {
+        macroquad_toolkit::menu::close();
         self.options_tab = OptionsTab::Gameplay;
         self.events.drain().for_each(drop);
         self.notifications = macroquad_toolkit::notifications::NotificationManager::new();
@@ -188,8 +189,12 @@ impl Game {
                 self.session.open_shop();
             }
             "settings" => {
-                self.session.open_map();
-                self.session.open_settings();
+                super::shared_settings::publish(&self.settings, &self.localizer);
+                macroquad_toolkit::menu::open_settings();
+            }
+            "settings_controls" => {
+                super::shared_settings::publish(&self.settings, &self.localizer);
+                macroquad_toolkit::menu::open_settings_tab(1);
             }
             "camp_menu" => {
                 self.session.open_loadout();
@@ -209,16 +214,17 @@ impl Game {
                 self.seed_capture_mission("bandit_bend", 0);
                 self.pause_play();
                 if scene == "mission_settings" {
-                    self.session.open_settings();
+                    super::shared_settings::publish(&self.settings, &self.localizer);
+                    macroquad_toolkit::menu::open_settings();
                 }
             }
-            "options_audio" | "options_display" => {
-                self.session.open_settings();
-                self.options_tab = if scene == "options_audio" {
-                    OptionsTab::Audio
-                } else {
-                    OptionsTab::Display
-                };
+            "shared_pause" => {
+                self.seed_capture_mission("bandit_bend", 0);
+                macroquad_toolkit::menu::open();
+            }
+            "shared_settings" | "options_audio" | "options_display" => {
+                super::shared_settings::publish(&self.settings, &self.localizer);
+                macroquad_toolkit::menu::open_settings();
             }
             "options_saves" => {
                 self.session.open_map();
