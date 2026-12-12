@@ -36,7 +36,7 @@ if ($AllScreens) {
         "credits", "gameplay", "bandit_gameplay", "courier_gameplay", "princess",
         "prisoner_gameplay", "prisoner_breakout", "boss_gameplay", "expedition_gameplay",
         "bonebridge_gameplay", "bonebridge_crypt_gameplay", "pause", "shared_pause",
-        "settings_controls", "options_saves",
+        "settings_controls", "options_gameplay", "options_saves",
         "mission_settings", "results", "results_large", "demo_end", "outfitter", "records", "journey",
         "journey_event", "journey_reward", "journey_win", "journey_loss", "confirm",
         "confirm_chassis", "confirm_replay", "confirm_abandon", "recovery"

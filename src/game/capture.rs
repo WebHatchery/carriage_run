@@ -188,11 +188,11 @@ impl Game {
                 self.session.campaign.reinforced_kits = 2;
                 self.session.open_shop();
             }
-            "settings" => {
+            "settings" | "shared_settings" | "options_audio" => {
                 super::shared_settings::publish(&self.settings, &self.localizer);
                 macroquad_toolkit::menu::open_settings();
             }
-            "settings_controls" => {
+            "settings_controls" | "options_display" => {
                 super::shared_settings::publish(&self.settings, &self.localizer);
                 macroquad_toolkit::menu::open_settings_tab(1);
             }
@@ -222,14 +222,12 @@ impl Game {
                 self.seed_capture_mission("bandit_bend", 0);
                 macroquad_toolkit::menu::open();
             }
-            "shared_settings" | "options_audio" | "options_display" => {
-                super::shared_settings::publish(&self.settings, &self.localizer);
-                macroquad_toolkit::menu::open_settings();
-            }
-            "options_saves" => {
+            "options_gameplay" | "options_saves" => {
                 self.session.open_map();
                 self.session.open_settings();
-                self.options_tab = OptionsTab::SaveSlots;
+                if scene == "options_saves" {
+                    self.options_tab = OptionsTab::SaveSlots;
+                }
             }
             "credits" => self.session.open_credits(),
             "recovery" => {
