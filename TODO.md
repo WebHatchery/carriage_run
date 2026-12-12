@@ -5,7 +5,7 @@ existing [verification images](docs/verification/). These are agent tasks.
 The images are snapshots from different revisions. Check the live state before
 calling a suspected overlap or missing control a bug.
 
-## Simplification pass
+## UI Simplification
 
 Use [Routes](docs/verification/ui_map_start.png) as the reference. The player
 can see the painting between choices, read one selection and act on it.
@@ -25,6 +25,16 @@ example, 20 facts and 10 ornaments should become roughly 8–10 facts and 3
 ornaments. Record the counts and exceptions in the slice review. Exclude art,
 functional controls, focus indicators and essential contrast surfaces from
 decoration counts. Preserve warnings and decision costs even on sparse screens.
+
+### P1 — Read the escort in combat
+
+- [ ] **Actor health** (`src/ui/gameplay_actors.rs`, `src/ui/gameplay_hud.rs`).
+  Both guards and enemies draw individual dark tracks over the road. Suppress
+  full-health enemy strips until damage and omit empty backing for hidden bars.
+  Keep injured guards readable beside their sprites, retain boss phase and
+  health in the HUD and avoid a second boss meter when the HUD identifies it.
+  Compare a fresh wave, five guards at low health and a boss crossing the wagon.
+  Check that the first hit reveals damage without masking a hazard or shot.
 
 ### P1 — Prepare, drive and recover
 
