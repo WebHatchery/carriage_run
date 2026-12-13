@@ -70,33 +70,27 @@ pub(super) fn draw_road(assets: &AssetManager, run: &MissionRun, route_motion_en
     let play_h = ROAD_BOTTOM - ROAD_TOP + 120.0;
     let start = ROAD_TOP - 60.0;
 
-    // Distant parallax layer: faint silhouettes near the screen edges that drift
-    // slower than the ground for a sense of depth.
-    for i in 0..12 {
-        let y = start + ((i as f32 * 88.0 + terrain * 0.45).rem_euclid(play_h));
-        let left_x = 18.0 + (i % 3) as f32 * 26.0;
-        let right_x = 1200.0 - (i % 4) as f32 * 24.0;
-        draw_far_silhouette(vec2(left_x, y), 0.62 + (i % 3) as f32 * 0.08);
-        draw_far_silhouette(vec2(right_x, y + 34.0), 0.58 + (i % 2) as f32 * 0.1);
-    }
-
-    for i in 0..22 {
-        let y = start + ((i as f32 * 67.0 + terrain).rem_euclid(play_h));
-        let left_x = 48.0 + (i % 5) as f32 * 38.0;
-        let right_x = 1058.0 + (i % 6) as f32 * 28.0;
-        if i % 3 == 0 {
-            draw_tree_cluster(assets, vec2(left_x + 22.0, y), 0.88 + (i % 4) as f32 * 0.09);
-            draw_tree_cluster(
-                assets,
-                vec2(right_x + 8.0, y + 26.0),
-                0.82 + (i % 3) as f32 * 0.12,
-            );
-        } else {
-            draw_bush(assets, vec2(left_x, y));
-            draw_bush(assets, vec2(right_x, y + 18.0));
+    // Keep each stand rooted beside the same stretch of road as it scrolls.
+    // Offset the two banks so their canopies don't form matching rows.
+    for side in [-1.0, 1.0] {
+        for i in 0..16 {
+            let seed = i + if side > 0.0 { 17 } else { 0 };
+            let y = start + (terrain + seed as f32 * 89.0).rem_euclid(play_h);
+            let verge = if route_motion_enabled {
+                road_center_at_y(y, distance) + side * (ROAD_WIDTH * 0.5 + 54.0)
+            } else {
+                // Keep stationary foliage outside even the widest bends.
+                LOGICAL_WIDTH * 0.5 + side * (ROAD_WIDTH * 0.5 + 140.0)
+            };
+            let width = if side < 0.0 {
+                verge
+            } else {
+                LOGICAL_WIDTH - verge
+            };
+            let depth = 0.15 + (seed * 3 % 17) as f32 * 0.05;
+            let x = verge + side * (36.0 + (width - 36.0) * depth);
+            draw_roadside(assets, vec2(x, y), seed, palette.foliage);
         }
-        draw_grass_tuft(vec2(left_x + 70.0, y + 30.0), 0.7);
-        draw_grass_tuft(vec2(right_x - 46.0, y + 8.0), 0.62);
     }
 
     for i in 0..26 {
@@ -124,6 +118,7 @@ pub(super) fn draw_road(assets: &AssetManager, run: &MissionRun, route_motion_en
 #[derive(Clone, Copy)]
 struct RoadPalette {
     ground: Color,
+    foliage: Color,
     shadow: Color,
     road_edge: Color,
     road: Color,
@@ -134,6 +129,7 @@ struct RoadPalette {
 fn road_palette(run: &MissionRun) -> RoadPalette {
     let mut palette = match run.biome.as_str() {
         "ashen_march" => RoadPalette {
+            foliage: Color::new(0.82, 0.49, 0.32, 0.84),
             ground: Color::new(0.24, 0.10, 0.06, 1.0),
             shadow: Color::new(0.12, 0.04, 0.03, 0.26),
             road_edge: Color::new(0.18, 0.10, 0.08, 1.0),
@@ -142,6 +138,7 @@ fn road_palette(run: &MissionRun) -> RoadPalette {
             lane: Color::new(0.96, 0.60, 0.30, 0.68),
         },
         "moonlit_frontier" => RoadPalette {
+            foliage: Color::new(0.38, 0.55, 0.92, 0.84),
             ground: Color::new(0.06, 0.11, 0.24, 1.0),
             shadow: Color::new(0.02, 0.04, 0.12, 0.24),
             road_edge: Color::new(0.12, 0.16, 0.26, 1.0),
@@ -150,6 +147,7 @@ fn road_palette(run: &MissionRun) -> RoadPalette {
             lane: Color::new(0.72, 0.82, 1.0, 0.66),
         },
         _ => RoadPalette {
+            foliage: Color::new(0.61, 0.78, 0.62, 0.84),
             ground: Color::new(0.07, 0.24, 0.13, 1.0),
             shadow: Color::new(0.05, 0.12, 0.08, 0.18),
             road_edge: Color::new(0.16, 0.12, 0.08, 1.0),
@@ -163,6 +161,8 @@ fn road_palette(run: &MissionRun) -> RoadPalette {
         .iter()
         .any(|hazard| hazard == "night_stretch")
     {
+        palette.foliage.r *= 0.65;
+        palette.foliage.g *= 0.70;
         palette.ground = Color::new(
             palette.ground.r * 0.62,
             palette.ground.g * 0.62,
@@ -253,40 +253,43 @@ fn draw_winding_road_edges(distance: f32, half_width: f32, thickness: f32, color
     }
 }
 
-fn draw_bush(assets: &AssetManager, pos: Vec2) {
-    draw_world(assets, "bush", pos, vec2(54.0, 38.0), WHITE);
-}
+fn draw_roadside(assets: &AssetManager, pos: Vec2, seed: usize, tint: Color) {
+    let scale = 0.78 + (seed * 7 % 9) as f32 * 0.055;
+    let (id, size) = if seed.is_multiple_of(2) {
+        ("tree", vec2(78.0, 72.0) * scale)
+    } else {
+        ("bush", vec2(52.0, 39.0) * scale)
+    };
 
-fn draw_tree_cluster(assets: &AssetManager, pos: Vec2, scale: f32) {
-    draw_world(assets, "tree", pos, vec2(76.0 * scale, 68.0 * scale), WHITE);
-}
-
-fn draw_far_silhouette(pos: Vec2, scale: f32) {
-    let color = Color::new(0.05, 0.14, 0.09, 0.55);
-    draw_rectangle(
-        pos.x - 2.0 * scale,
-        pos.y + 6.0 * scale,
-        4.0 * scale,
-        12.0 * scale,
-        Color::new(0.09, 0.08, 0.05, 0.5),
+    // Overlapping, faint leaf textures break up the flat soil around the roots.
+    let cover = Color { a: 0.16, ..tint };
+    let spread = if seed.is_multiple_of(3) { -1.0 } else { 1.0 };
+    draw_world(
+        assets,
+        "bush",
+        pos + vec2(12.0 * spread, 5.0),
+        size * 1.65,
+        cover,
     );
-    draw_circle(pos.x, pos.y, 12.0 * scale, color);
-    draw_circle(pos.x - 7.0 * scale, pos.y + 4.0 * scale, 8.0 * scale, color);
-    draw_circle(pos.x + 7.0 * scale, pos.y + 3.0 * scale, 9.0 * scale, color);
-}
+    draw_world(
+        assets,
+        "bush",
+        pos + vec2(-18.0 * spread, 16.0),
+        size * 1.2,
+        cover,
+    );
 
-fn draw_grass_tuft(pos: Vec2, scale: f32) {
-    let color = Color::new(0.18, 0.43, 0.18, 0.75);
-    for offset in [-10.0_f32, -5.0, 0.0, 5.0, 10.0] {
-        draw_line(
-            pos.x,
-            pos.y,
-            pos.x + offset * scale,
-            pos.y - (15.0 - offset.abs() * 0.3) * scale,
-            2.0,
-            color,
-        );
-    }
+    // Use the canopy outline for a cast shadow and a tighter contact shadow.
+    let shadow = Color::new(0.02, 0.04, 0.03, 0.29);
+    draw_world(
+        assets,
+        id,
+        pos + size * vec2(0.10, 0.17),
+        size * 1.06,
+        shadow,
+    );
+    draw_world(assets, id, pos + size * vec2(0.02, 0.08), size, shadow);
+    draw_world(assets, id, pos, size, tint);
 }
 
 fn draw_road_pebble(pos: Vec2, scale: f32) {
