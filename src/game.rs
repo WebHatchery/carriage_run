@@ -8,6 +8,8 @@ mod capture;
 mod diagnostics;
 mod input;
 mod persistence;
+#[cfg(all(feature = "playback", not(target_arch = "wasm32")))]
+pub mod playback;
 mod shared_settings;
 
 use crate::audio::GameAudio;
@@ -26,6 +28,11 @@ use macroquad_toolkit::persistence::AutoSaveManager;
 use macroquad_toolkit::prelude::{begin_virtual_ui_frame, dark, end_virtual_ui_frame};
 use macroquad_toolkit::ui::HoverTooltip;
 use std::cell::RefCell;
+
+pub fn recording() -> bool {
+    cfg!(all(feature = "playback", not(target_arch = "wasm32")))
+        && macroquad_toolkit::capture::env_string("CARRIAGE_PLAYBACK").is_some()
+}
 
 pub struct Game {
     data: GameData,
@@ -80,6 +87,9 @@ impl Game {
             Err(err) => (GameData::recovery(&err), Some(err)),
         };
 
+        #[cfg(all(feature = "playback", not(target_arch = "wasm32")))]
+        let data = playback::isolate(data);
+
         // Surface mission-data typos immediately in dev/CI builds; release keeps
         // the tolerant spawn-time fallback rather than crashing a player.
         let startup_error = validate_startup_data(&data, startup_error);
@@ -91,7 +101,7 @@ impl Game {
         shared_settings::style();
 
         let mut notifications = NotificationManager::new();
-        let show_startup_diagnostics = diagnostics::startup_diagnostics_enabled();
+        let show_startup_diagnostics = !recording() && diagnostics::startup_diagnostics_enabled();
         if show_startup_diagnostics {
             notifications.info(format!(
                 "Carriage Run ready; {} manifest textures loaded",
@@ -111,7 +121,9 @@ impl Game {
             set_fullscreen(false);
         }
         settings.apply();
-        settings.apply_resolution();
+        if !recording() {
+            settings.apply_resolution();
+        }
         let mut localizer = Localizer::load(Language::from_id(&settings.language))
             .unwrap_or_else(|_| Localizer::english());
         let locale = localizer.language();

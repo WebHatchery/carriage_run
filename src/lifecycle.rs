@@ -60,7 +60,7 @@ impl WindowActivity {
 
     pub fn poll(&mut self, controls_neutral: bool) -> ActivityFrame {
         macroquad::input::utils::repeat_all_miniquad_input(self, self.subscriber);
-        let focused = platform_window_focused(self.event_focused);
+        let focused = crate::game::recording() || platform_window_focused(self.event_focused);
         self.state.observe(focused, controls_neutral)
     }
 }

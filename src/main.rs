@@ -42,6 +42,17 @@ async fn main() {
     macroquad_toolkit::ui::draw_default_ui_font_atlas_warmup(&ui_font_sizes);
     next_frame().await;
 
+    #[cfg(all(feature = "playback", not(target_arch = "wasm32")))]
+    if game::recording() {
+        capture::prepare_capture_surface("CARRIAGE")
+            .await
+            .expect("playback framebuffer must match the requested dimensions");
+        game::playback::run(&mut game)
+            .await
+            .expect("movie playback failed");
+        return;
+    }
+
     // Screenshot harness: when CARRIAGE_CAPTURE_PATH is set, seed a scene,
     // simulate deterministic frames, write a PNG, and exit.
     if let Some(configs) = capture::CaptureConfig::all_from_env("CARRIAGE") {
