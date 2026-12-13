@@ -9,21 +9,13 @@ use crate::state::{
 use macroquad::prelude::*;
 use macroquad_toolkit::assets::AssetManager;
 
-// The camera can shake eight logical pixels in either direction.
+// Cover the follow offset plus eight pixels of impact shake.
 const ROAD_BLEED: f32 = 8.0;
-const ROAD_TOP: f32 = PLAY_TOP - ROAD_BLEED;
-const ROAD_BOTTOM: f32 = PLAY_BOTTOM + ROAD_BLEED;
+const ROAD_TOP: f32 = PLAY_TOP - ROAD_BLEED - 6.0;
+const ROAD_BOTTOM: f32 = PLAY_BOTTOM + ROAD_BLEED + 30.0;
 
 pub(super) fn draw_road(assets: &AssetManager, run: &MissionRun, route_motion_enabled: bool) {
     let palette = road_palette(run);
-    let road_scroll = if route_motion_enabled {
-        run.road_scroll
-    } else {
-        0.0
-    };
-    // Continuous scroll for roadside terrain. Unlike `road_scroll` (which wraps
-    // every 96px and made parallax layers stutter), this advances smoothly so
-    // props track the ground and sell the sense of travel.
     let terrain = if route_motion_enabled {
         run.terrain_scroll
     } else {
@@ -44,35 +36,44 @@ pub(super) fn draw_road(assets: &AssetManager, run: &MissionRun, route_motion_en
         ROAD_BOTTOM - ROAD_TOP,
         palette.shadow,
     );
-    let progress = run.progress;
-    draw_winding_road_band(progress, ROAD_WIDTH * 0.5 + 54.0, palette.road_edge);
-    draw_winding_road_band(progress, ROAD_WIDTH * 0.5, palette.road);
-    draw_winding_road_band(progress, ROAD_WIDTH * 0.5 - 10.0, palette.road_highlight);
+    let distance = run.terrain_scroll;
+    draw_winding_road_band(distance, ROAD_WIDTH * 0.5 + 54.0, palette.road_edge);
+    draw_winding_road_band(distance, ROAD_WIDTH * 0.5, palette.road);
+    draw_winding_road_band(distance, ROAD_WIDTH * 0.5 - 10.0, palette.road_highlight);
     draw_winding_road_edges(
-        progress,
+        distance,
         ROAD_WIDTH * 0.5,
         4.0,
         Color::new(0.30, 0.24, 0.16, 1.0),
     );
     draw_winding_road_edges(
-        progress,
+        distance,
         ROAD_WIDTH * 0.5 + 36.0,
         12.0,
         Color::new(0.08, 0.08, 0.05, 0.28),
     );
 
-    for i in -1..8 {
-        let y = PLAY_TOP + i as f32 * 104.0 + road_scroll;
-        let lane_x = road_center_at_y(y, progress);
-        draw_rectangle(lane_x - 4.0, y, 8.0, 48.0, palette.lane);
+    let mut y = ROAD_TOP - 104.0 + terrain.rem_euclid(104.0);
+    while y < ROAD_BOTTOM {
+        let end = y + 48.0;
+        draw_line(
+            road_center_at_y(y, distance),
+            y,
+            road_center_at_y(end, distance),
+            end,
+            8.0,
+            palette.lane,
+        );
+        y += 104.0;
     }
 
-    let play_h = PLAY_BOTTOM - PLAY_TOP;
+    let play_h = ROAD_BOTTOM - ROAD_TOP + 120.0;
+    let start = ROAD_TOP - 60.0;
 
     // Distant parallax layer: faint silhouettes near the screen edges that drift
     // slower than the ground for a sense of depth.
     for i in 0..12 {
-        let y = PLAY_TOP + ((i as f32 * 88.0 + terrain * 0.45).rem_euclid(play_h));
+        let y = start + ((i as f32 * 88.0 + terrain * 0.45).rem_euclid(play_h));
         let left_x = 18.0 + (i % 3) as f32 * 26.0;
         let right_x = 1200.0 - (i % 4) as f32 * 24.0;
         draw_far_silhouette(vec2(left_x, y), 0.62 + (i % 3) as f32 * 0.08);
@@ -80,7 +81,7 @@ pub(super) fn draw_road(assets: &AssetManager, run: &MissionRun, route_motion_en
     }
 
     for i in 0..22 {
-        let y = PLAY_TOP + ((i as f32 * 67.0 + terrain).rem_euclid(play_h));
+        let y = start + ((i as f32 * 67.0 + terrain).rem_euclid(play_h));
         let left_x = 48.0 + (i % 5) as f32 * 38.0;
         let right_x = 1058.0 + (i % 6) as f32 * 28.0;
         if i % 3 == 0 {
@@ -99,9 +100,9 @@ pub(super) fn draw_road(assets: &AssetManager, run: &MissionRun, route_motion_en
     }
 
     for i in 0..26 {
-        let y = PLAY_TOP + ((i as f32 * 49.0 + terrain).rem_euclid(play_h));
-        let left = road_left_at_y(y, progress) + 54.0;
-        let right = road_right_at_y(y, progress) - 54.0;
+        let y = start + ((i as f32 * 49.0 + terrain).rem_euclid(play_h));
+        let left = road_left_at_y(y, distance) + 54.0;
+        let right = road_right_at_y(y, distance) - 54.0;
         let x = left + (((i * 83) % 590) as f32 / 590.0) * (right - left);
         draw_road_pebble(vec2(x, y), 0.7 + (i % 3) as f32 * 0.22);
     }
@@ -110,9 +111,9 @@ pub(super) fn draw_road(assets: &AssetManager, run: &MissionRun, route_motion_en
     if finish_alpha > 0.0 {
         let y = PLAY_TOP + 22.0;
         draw_line(
-            road_left_at_y(y, progress),
+            road_left_at_y(y, distance),
             y,
-            road_right_at_y(y, progress),
+            road_right_at_y(y, distance),
             y,
             16.0,
             Color::new(0.92, 0.86, 0.55, finish_alpha.min(1.0)),
@@ -206,12 +207,12 @@ pub(super) fn draw_wheel_dust(run: &MissionRun) {
     }
 }
 
-fn draw_winding_road_band(progress: f32, half_width: f32, color: Color) {
+fn draw_winding_road_band(distance: f32, half_width: f32, color: Color) {
     let mut y = ROAD_TOP;
     while y < ROAD_BOTTOM {
         let next_y = (y + 20.0).min(ROAD_BOTTOM);
-        let top = road_center_at_y(y, progress);
-        let bottom = road_center_at_y(next_y, progress);
+        let top = road_center_at_y(y, distance);
+        let bottom = road_center_at_y(next_y, distance);
         draw_road_segment(top, bottom, y, next_y, half_width, color);
         y = next_y;
     }
@@ -226,12 +227,12 @@ fn draw_road_segment(top: f32, bottom: f32, y: f32, next_y: f32, half_width: f32
     draw_triangle(tr, br, bl, color);
 }
 
-fn draw_winding_road_edges(progress: f32, half_width: f32, thickness: f32, color: Color) {
+fn draw_winding_road_edges(distance: f32, half_width: f32, thickness: f32, color: Color) {
     let mut y = ROAD_TOP;
     while y < ROAD_BOTTOM {
         let next_y = (y + 18.0).min(ROAD_BOTTOM);
-        let top = road_center_at_y(y, progress);
-        let bottom = road_center_at_y(next_y, progress);
+        let top = road_center_at_y(y, distance);
+        let bottom = road_center_at_y(next_y, distance);
         draw_line(
             top - half_width,
             y,

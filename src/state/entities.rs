@@ -20,28 +20,28 @@ pub const ROAD_WIDTH: f32 = ROAD_RIGHT - ROAD_LEFT;
 pub const ROAD_CENTER: f32 = (ROAD_LEFT + ROAD_RIGHT) * 0.5;
 pub const CARRIAGE_Y: f32 = 506.0;
 
-pub fn road_curve_offset(y: f32, progress: f32) -> f32 {
-    let primary = (progress * 0.020 + y * 0.010).sin() * 58.0;
-    let secondary = (progress * 0.012 - y * 0.018).sin() * 28.0;
-    (primary + secondary).clamp(-92.0, 92.0)
+pub fn road_curve_offset(y: f32, distance: f32) -> f32 {
+    // A point on the ground keeps the same coordinate as it passes the wagon.
+    let ground = distance + CARRIAGE_Y - y;
+    (ground * 0.003).sin() * 58.0 + (ground * 0.005).sin() * 28.0
 }
 
-pub fn road_center_at_y(y: f32, progress: f32) -> f32 {
-    ROAD_CENTER + road_curve_offset(y, progress)
+pub fn road_center_at_y(y: f32, distance: f32) -> f32 {
+    ROAD_CENTER + road_curve_offset(y, distance)
 }
 
-pub fn road_left_at_y(y: f32, progress: f32) -> f32 {
-    road_center_at_y(y, progress) - ROAD_WIDTH * 0.5
+pub fn road_left_at_y(y: f32, distance: f32) -> f32 {
+    road_center_at_y(y, distance) - ROAD_WIDTH * 0.5
 }
 
-pub fn road_right_at_y(y: f32, progress: f32) -> f32 {
-    road_center_at_y(y, progress) + ROAD_WIDTH * 0.5
+pub fn road_right_at_y(y: f32, distance: f32) -> f32 {
+    road_center_at_y(y, distance) + ROAD_WIDTH * 0.5
 }
 
-pub fn clamp_x_to_road_at_y(x: f32, y: f32, progress: f32, margin: f32) -> f32 {
+pub fn clamp_x_to_road_at_y(x: f32, y: f32, distance: f32, margin: f32) -> f32 {
     x.clamp(
-        road_left_at_y(y, progress) + margin,
-        road_right_at_y(y, progress) - margin,
+        road_left_at_y(y, distance) + margin,
+        road_right_at_y(y, distance) - margin,
     )
 }
 
@@ -56,8 +56,6 @@ pub struct Carriage {
     pub slow_timer: f32,
     pub night_timer: f32,
     pub hit_flash: Timer,
-    pub animation_time: f32,
-    pub wheel_rotation: f32,
 }
 
 impl Carriage {
@@ -72,8 +70,6 @@ impl Carriage {
             slow_timer: 0.0,
             night_timer: 0.0,
             hit_flash: Timer::new(0.0),
-            animation_time: 0.0,
-            wheel_rotation: 0.0,
         }
     }
 
@@ -85,8 +81,6 @@ impl Carriage {
         self.slow_timer = (self.slow_timer - dt).max(0.0);
         self.night_timer = (self.night_timer - dt).max(0.0);
         self.hit_flash.tick(dt);
-        self.animation_time += dt;
-        self.wheel_rotation = (self.wheel_rotation + dt * 7.0).rem_euclid(std::f32::consts::TAU);
     }
 
     pub fn damage_state(&self) -> CarriageDamageState {

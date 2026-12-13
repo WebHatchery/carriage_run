@@ -24,11 +24,11 @@ pub(super) fn draw_mission_thumbnail(assets: &AssetManager, rect: Rect, mission:
     draw_atlas_sprite(
         assets,
         "missions_atlas",
-        4,
-        3,
+        (4, 3),
         index,
         rect.inset(4.0),
         WHITE,
+        0.0,
     );
 }
 

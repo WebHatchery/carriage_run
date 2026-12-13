@@ -15,18 +15,19 @@ pub(super) fn draw_gameplay(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<
         return;
     };
 
-    let shake = run.screen_shake_offset();
+    let motion = ctx.session.campaign.route_motion_enabled && !ctx.settings.display.reduced_motion;
+    let offset = run.world_offset(motion);
     let mut camera = ctx.ui.camera();
-    camera.target -= shake;
+    camera.target -= offset;
     set_camera(&camera);
 
-    draw_gameplay_world(ctx, run, mouse - shake);
+    draw_gameplay_world(ctx, run, mouse - offset, motion);
     ctx.ui.begin();
-    draw_gameplay_hud(ctx, run, mouse, actions);
+    draw_gameplay_hud(ctx, run, mouse, actions, offset);
 }
 
-fn draw_gameplay_world(ctx: &UiContext<'_>, run: &MissionRun, mouse: Vec2) {
-    draw_road(ctx.assets, run, ctx.session.campaign.route_motion_enabled);
+fn draw_gameplay_world(ctx: &UiContext<'_>, run: &MissionRun, mouse: Vec2, motion: bool) {
+    draw_road(ctx.assets, run, motion);
     for hazard in &run.hazards {
         draw_hazard(ctx.assets, hazard);
     }
@@ -43,10 +44,10 @@ fn draw_gameplay_world(ctx: &UiContext<'_>, run: &MissionRun, mouse: Vec2) {
     {
         draw_guard(ctx.assets, guard, run.carriage_visual.guard_color_tint);
     }
-    if ctx.session.campaign.route_motion_enabled {
+    if motion {
         draw_wheel_dust(run);
     }
-    carriage::draw_carriage(ctx.assets, run);
+    carriage::draw_carriage(ctx.assets, run, motion);
     for guard in run
         .guards
         .iter()

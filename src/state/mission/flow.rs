@@ -250,7 +250,7 @@ impl MissionRun {
     }
 
     fn update_carriage(&mut self, dt: f32) {
-        let previous_center = road_center_at_y(CARRIAGE_Y, self.progress);
+        let previous_center = road_center_at_y(CARRIAGE_Y, self.terrain_scroll);
         let scroll_step = self.scroll_speed() * dt;
         self.progress += self.progress_speed() * dt;
         // A final roadside segment is a visual arrival buffer. Once the
@@ -259,9 +259,12 @@ impl MissionRun {
         if self.progress >= self.distance * 0.985 {
             self.progress = self.distance;
         }
-        self.road_scroll = (self.road_scroll + scroll_step) % 96.0;
-        self.terrain_scroll = (self.terrain_scroll + scroll_step) % 1_000_000.0;
-        let center_delta = road_center_at_y(CARRIAGE_Y, self.progress) - previous_center;
+        self.terrain_scroll += scroll_step;
+        // Let the convoy pull ahead under power and settle back under braking.
+        let speed = self.scroll_speed() / Self::BASE_SCROLL_SPEED;
+        let target_y = (-10.0 - (speed - 1.0) * 48.0).clamp(-30.0, 6.0);
+        self.camera_y += (target_y - self.camera_y) * (1.0 - (-4.0 * dt).exp());
+        let center_delta = road_center_at_y(CARRIAGE_Y, self.terrain_scroll) - previous_center;
         self.carriage.target_x = self.clamp_carriage_x(self.carriage.target_x + center_delta);
         self.carriage.pos.x = self.clamp_carriage_x(self.carriage.pos.x + center_delta);
         // Steering bites harder when braking and gets looser at speed, so
@@ -411,14 +414,14 @@ impl MissionRun {
             1 => {
                 let y = self.rng_range(150.0, 450.0);
                 vec2(
-                    road_left_at_y(y, self.progress) - self.rng_range(42.0, 105.0),
+                    road_left_at_y(y, self.terrain_scroll) - self.rng_range(42.0, 105.0),
                     y,
                 )
             }
             _ => {
                 let y = self.rng_range(150.0, 450.0);
                 vec2(
-                    road_right_at_y(y, self.progress) + self.rng_range(42.0, 105.0),
+                    road_right_at_y(y, self.terrain_scroll) + self.rng_range(42.0, 105.0),
                     y,
                 )
             }
@@ -442,10 +445,7 @@ impl MissionRun {
     fn update_hazards(&mut self, dt: f32) {
         let scroll = self.scroll_speed();
         for hazard in &mut self.hazards {
-            let previous_center = road_center_at_y(hazard.pos.y, self.progress);
             hazard.pos.y += scroll * dt;
-            let next_center = road_center_at_y(hazard.pos.y, self.progress);
-            hazard.pos.x += next_center - previous_center;
         }
     }
 
@@ -454,12 +454,12 @@ impl MissionRun {
     }
 
     fn clamp_carriage_x(&self, x: f32) -> f32 {
-        clamp_x_to_road_at_y(x, CARRIAGE_Y, self.progress, 45.0)
+        clamp_x_to_road_at_y(x, CARRIAGE_Y, self.terrain_scroll, 45.0)
     }
 
     fn road_x_at(&mut self, y: f32, margin: f32) -> f32 {
-        let left = road_left_at_y(y, self.progress) + margin;
-        let right = road_right_at_y(y, self.progress) - margin;
+        let left = road_left_at_y(y, self.terrain_scroll) + margin;
+        let right = road_right_at_y(y, self.terrain_scroll) - margin;
         self.rng_range(left, right)
     }
 }

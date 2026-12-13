@@ -59,12 +59,11 @@ pub(super) fn first_route_lesson(run: &MissionRun) -> Option<&'static str> {
     Some(FIRST_ROUTE_LESSONS[index])
 }
 
-pub(super) fn draw_offscreen_threat_pips(run: &MissionRun) {
+pub(super) fn draw_offscreen_threat_pips(run: &MissionRun, offset: Vec2) {
     let play = super::play_rect();
     let inset = vec2(14.0, 14.0);
-    let shake = run.screen_shake_offset();
     for enemy in run.enemies.iter().filter(|enemy| enemy.is_active()) {
-        let position = enemy.pos + shake;
+        let position = enemy.pos + offset;
         if play.contains(position) {
             continue;
         }

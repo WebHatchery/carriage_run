@@ -172,7 +172,7 @@ pub struct MissionRun {
     pub hazard_mix: Vec<String>,
     pub elapsed: f32,
     pub time_limit: Option<f32>,
-    pub road_scroll: f32,
+    camera_y: f32,
     pub terrain_scroll: f32,
     pub enemies_defeated: u32,
     pub enemies_encountered: u32,
@@ -293,7 +293,7 @@ impl MissionRun {
             hazard_mix: setup.hazard_mix,
             elapsed: 0.0,
             time_limit: setup.time_limit,
-            road_scroll: 0.0,
+            camera_y: 0.0,
             terrain_scroll: 0.0,
             enemies_defeated: 0,
             enemies_encountered: 0,
@@ -434,8 +434,12 @@ impl MissionRun {
         self.breakout_progress > 0.0
     }
 
-    pub fn screen_shake_offset(&self) -> Vec2 {
-        self.effects.screen_shake.offset()
+    pub fn world_offset(&self, motion: bool) -> Vec2 {
+        if motion {
+            self.effects.screen_shake.offset() + vec2(0.0, self.camera_y)
+        } else {
+            Vec2::ZERO
+        }
     }
 
     /// The wave number being telegraphed, if a warning is currently showing.

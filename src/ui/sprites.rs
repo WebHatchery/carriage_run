@@ -6,12 +6,13 @@ use macroquad_toolkit::assets::AssetManager;
 pub(super) fn draw_atlas_sprite(
     assets: &AssetManager,
     atlas: &str,
-    columns: usize,
-    rows: usize,
+    grid: (usize, usize),
     index: usize,
     rect: Rect,
     tint: Color,
+    rotation: f32,
 ) {
+    let (columns, rows) = grid;
     let Some(texture) = assets.get_texture(atlas) else {
         return;
     };
@@ -28,6 +29,7 @@ pub(super) fn draw_atlas_sprite(
         rect.y,
         tint,
         DrawTextureParams {
+            rotation,
             dest_size: Some(vec2(rect.w, rect.h)),
             source: Some(Rect::new(
                 column as f32 * cell_w + gutter,
@@ -80,8 +82,7 @@ pub(super) fn draw_character(
     draw_atlas_sprite(
         assets,
         "characters_atlas",
-        4,
-        4,
+        (4, 4),
         character_index(id),
         Rect::new(
             center.x - size.x * 0.5,
@@ -90,6 +91,7 @@ pub(super) fn draw_character(
             size.y,
         ),
         tint,
+        0.0,
     );
 }
 
@@ -116,11 +118,21 @@ pub(super) fn world_index(id: &str) -> usize {
 }
 
 pub(super) fn draw_world(assets: &AssetManager, id: &str, center: Vec2, size: Vec2, tint: Color) {
+    draw_world_rotated(assets, id, center, size, tint, 0.0);
+}
+
+pub(super) fn draw_world_rotated(
+    assets: &AssetManager,
+    id: &str,
+    center: Vec2,
+    size: Vec2,
+    tint: Color,
+    rotation: f32,
+) {
     draw_atlas_sprite(
         assets,
         "world_atlas",
-        4,
-        4,
+        (4, 4),
         world_index(id),
         Rect::new(
             center.x - size.x * 0.5,
@@ -129,5 +141,6 @@ pub(super) fn draw_world(assets: &AssetManager, id: &str, center: Vec2, size: Ve
             size.y,
         ),
         tint,
+        rotation,
     );
 }

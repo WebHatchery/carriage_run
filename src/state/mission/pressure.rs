@@ -55,7 +55,7 @@ impl MissionRun {
                 // A "drive clean" challenge: comfort is driven by how smoothly you
                 // hold your line. Measure the swerve (rate of lateral drift off the
                 // road centre — the road's own curve is subtracted out).
-                let center = road_center_at_y(CARRIAGE_Y, self.progress);
+                let center = road_center_at_y(CARRIAGE_Y, self.terrain_scroll);
                 let deviation = self.carriage.pos.x - center;
                 let swerve = ((deviation - self.last_lateral) / dt.max(1e-3)).abs();
                 self.last_lateral = deviation;

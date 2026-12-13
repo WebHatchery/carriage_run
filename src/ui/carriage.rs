@@ -1,11 +1,11 @@
 //! Generated carriage sprite and equipment overlays.
 
-use super::sprites::draw_world;
+use super::sprites::{draw_world, draw_world_rotated};
 use crate::state::{CarriageDamageState, MissionRun};
 use macroquad::prelude::*;
 use macroquad_toolkit::assets::AssetManager;
 
-pub(super) fn draw_carriage(assets: &AssetManager, run: &MissionRun) {
+pub(super) fn draw_carriage(assets: &AssetManager, run: &MissionRun, motion: bool) {
     let visual = run.carriage_visual;
     let _ = (visual.armor_level, visual.ranged_slots);
     let id = match visual.chassis_slots {
@@ -31,13 +31,19 @@ pub(super) fn draw_carriage(assets: &AssetManager, run: &MissionRun) {
     } else {
         Color::new(1.0, 0.66, 0.58, 1.0)
     };
-    let bob = if run.carriage.slow_timer > 0.0 {
-        0.0
-    } else {
-        (run.carriage.animation_time * 8.0).sin() * 2.0
-    };
-    let carriage_pos = run.carriage.pos + vec2(0.0, bob);
-    draw_world(assets, id, carriage_pos, vec2(150.0, 126.0), tint);
+    // The atlas hitch points left. Turn it up the road, then follow the bend
+    // and the driver's steering without rotating mounted guards or badges.
+    let mut angle = std::f32::consts::FRAC_PI_2;
+    let mut carriage_pos = run.carriage.pos;
+    if motion {
+        let center = |y| crate::state::road_center_at_y(y, run.terrain_scroll);
+        let y = carriage_pos.y;
+        let bend = (center(y - 48.0) - center(y)) / 48.0;
+        let steering = ((run.carriage.target_x - carriage_pos.x) * 0.003).clamp(-0.16, 0.16);
+        angle += bend * 0.55 + steering;
+        carriage_pos.y += (run.terrain_scroll / 16.0).sin() * 2.0;
+    }
+    draw_world_rotated(assets, id, carriage_pos, vec2(134.0, 116.0), tint, angle);
     let mut x = run.carriage.pos.x - 48.0;
     for (active, upgrade) in [
         (visual.iron_plating, "carriage_armor"),

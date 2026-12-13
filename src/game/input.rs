@@ -13,16 +13,18 @@ impl Game {
         let touch_down = is_mouse_button_down(MouseButton::Left);
         let touch_control_pressed =
             is_mouse_button_pressed(MouseButton::Left) && ui::touch_controls_contain(mouse);
-        let shake = self
+        let motion =
+            self.session.campaign.route_motion_enabled && !self.settings.display.reduced_motion;
+        let offset = self
             .session
             .mission
             .as_ref()
-            .map_or(Vec2::ZERO, |run| run.screen_shake_offset());
+            .map_or(Vec2::ZERO, |run| run.world_offset(motion));
         let mut play_rect = ui::play_rect();
-        play_rect.x -= shake.x;
-        play_rect.y -= shake.y;
+        play_rect.x -= offset.x;
+        play_rect.y -= offset.y;
         MissionInput {
-            mouse: mouse - shake,
+            mouse: mouse - offset,
             // A driving control press must not start a guard drag.
             pressed: is_mouse_button_pressed(MouseButton::Left) && !touch_control_pressed,
             down: touch_down,

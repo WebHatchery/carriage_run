@@ -23,6 +23,7 @@ pub(super) fn draw_gameplay_hud(
     run: &MissionRun,
     mouse: Vec2,
     actions: &mut Vec<UiAction>,
+    offset: Vec2,
 ) {
     draw_rectangle(0.0, 0.0, LOGICAL_WIDTH, PLAY_TOP, PANEL);
     draw_line(0.0, PLAY_TOP, LOGICAL_WIDTH, PLAY_TOP, 2.0, GOLD_SOFT);
@@ -139,7 +140,7 @@ pub(super) fn draw_gameplay_hud(
     if run.is_in_night_stretch() {
         label_at("Night stretch", 240.0, 82.0, 14.0, BLUE);
     }
-    draw_offscreen_threat_pips(run);
+    draw_offscreen_threat_pips(run, offset);
     draw_deck(ctx, run, mouse);
 }
 
