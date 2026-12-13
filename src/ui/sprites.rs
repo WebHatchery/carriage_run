@@ -23,6 +23,18 @@ pub(super) fn draw_atlas_sprite(
     // Image generation can paint a few antialiased pixels across an atlas-cell
     // boundary. Trim a narrow gutter so neighbouring sprites never bleed in.
     let gutter = cell_w.min(cell_h) * 0.08;
+    let source = match (atlas, index) {
+        // Foliage crosses cell boundaries in the 1536×1024 world atlas.
+        // Use the full opaque bounds plus two transparent pixels on each side.
+        ("world_atlas", 14) => Rect::new(753.0, 745.0, 385.0, 270.0),
+        ("world_atlas", 15) => Rect::new(1174.0, 756.0, 340.0, 254.0),
+        _ => Rect::new(
+            column as f32 * cell_w + gutter,
+            row as f32 * cell_h + gutter,
+            cell_w - gutter * 2.0,
+            cell_h - gutter * 2.0,
+        ),
+    };
     draw_texture_ex(
         texture,
         rect.x,
@@ -31,12 +43,7 @@ pub(super) fn draw_atlas_sprite(
         DrawTextureParams {
             rotation,
             dest_size: Some(vec2(rect.w, rect.h)),
-            source: Some(Rect::new(
-                column as f32 * cell_w + gutter,
-                row as f32 * cell_h + gutter,
-                cell_w - gutter * 2.0,
-                cell_h - gutter * 2.0,
-            )),
+            source: Some(source),
             ..Default::default()
         },
     );
